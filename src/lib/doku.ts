@@ -148,6 +148,20 @@ export interface DokuCheckoutResult {
   error?: string;
 }
 
+// DOKU Checkout v1 rejects characters outside: a-z A-Z 0-9 . - / + , = _ : ' @ % ( )
+// Normalize common typography (em/en dash, ampersand) and strip the rest so
+// product names like "Paket Tim — 10 seat" or "Nara — ..." never trigger 400.
+export function sanitizeDokuText(value: string, fallback = "AktifKoding Product"): string {
+  const cleaned = value
+    .replace(/[—–]/g, "-")
+    .replace(/&/g, "+")
+    .replace(/[^a-zA-Z0-9 .\-/+,=_:'@%()]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 100);
+  return cleaned || fallback;
+}
+
 export async function createDokuPayment(
   config: DokuConfig,
   req: DokuCheckoutRequest,
@@ -158,7 +172,10 @@ export async function createDokuPayment(
       amount: req.amount,
       auto_redirect: true,
       ...(req.callbackUrl ? { callback_url: req.callbackUrl } : {}),
-      line_items: req.lineItems,
+      line_items: req.lineItems.map((item) => ({
+        ...item,
+        name: sanitizeDokuText(item.name),
+      })),
     },
     payment: { payment_due_date: 1440 },
     customer: {

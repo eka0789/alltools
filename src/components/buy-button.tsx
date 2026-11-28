@@ -108,7 +108,7 @@ export function BuyButton({
         router.push(`/login?next=${encodeURIComponent(next)}`);
         return;
       }
-      const data = (await res.json()) as {
+      const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         paymentUrl?: string;
         invoice?: string;
@@ -137,9 +137,11 @@ export function BuyButton({
       setError(
         data.error === "payment-not-configured"
           ? "Pembayaran belum dikonfigurasi. Hubungi admin."
-          : data.error
-            ? `Gagal membuat pesanan (${data.error}). Coba lagi.`
-            : "Gagal membuat pesanan. Coba lagi.",
+          : data.error === "checkout-disabled"
+            ? "Checkout sedang dinonaktifkan sementara oleh admin."
+            : data.error
+              ? `Gagal membuat pesanan (${data.error}). Coba lagi.`
+              : `Gagal membuat pesanan (HTTP ${res.status}). Coba lagi.`,
       );
     } catch {
       setError("Gagal terhubung. Coba lagi.");

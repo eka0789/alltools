@@ -13,6 +13,8 @@ import {
   getSessionUserByToken,
   redeemMagicToken,
 } from "@/lib/auth";
+import { sanitizeDokuText } from "@/lib/doku";
+import { PRODUCTS } from "@/lib/products";
 
 describe("Promo coupons", () => {
   it("normalizes coupon codes to uppercase alphanumeric", () => {
@@ -131,5 +133,23 @@ describe("Self-healing auth schema", () => {
     const oauthUser = await getSessionUserByToken(oauthSession);
     expect(oauthUser?.email).toBe(email);
     expect(oauthUser?.id).toBe(user?.id);
+  });
+});
+
+describe("DOKU line-item sanitization", () => {
+  const DOKU_ALLOWED = /^[a-zA-Z0-9 .\-/+,=_:'@%()]+$/;
+
+  it("sanitizes every catalog product name to match DOKU allowed character set", () => {
+    for (const product of PRODUCTS) {
+      const safe = sanitizeDokuText(product.name);
+      expect(safe.length).toBeGreaterThan(0);
+      expect(safe.length).toBeLessThanOrEqual(100);
+      expect(safe, `product ${product.id}: ${safe}`).toMatch(DOKU_ALLOWED);
+    }
+  });
+
+  it("normalizes em-dashes, en-dashes, and ampersands cleanly", () => {
+    expect(sanitizeDokuText("Paket Tim — 10 seat")).toBe("Paket Tim - 10 seat");
+    expect(sanitizeDokuText("Auth & Billing – Starter!")).toBe("Auth + Billing - Starter");
   });
 });
