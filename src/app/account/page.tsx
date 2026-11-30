@@ -8,7 +8,9 @@ import { orders, teamInvites, teamMembers, teams, users } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
 import { getUserAccess } from "@/lib/entitlements";
 import { getProduct, formatIdr } from "@/lib/products";
+import { TEMPLATES } from "@/data/templates";
 import { signOutAction } from "@/app/login/actions";
+import { TemplateDownloadButton } from "@/app/templates/[slug]/download-button";
 import { InviteForm, RemoveSeatButton, TeamRenameControl } from "./invite-form";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +19,11 @@ export const metadata: Metadata = {
   title: "Akun Saya",
   robots: { index: false },
 };
+
+/** Slug template dari productId "tpl:<slug>", atau null untuk produk lain. */
+function orderTemplateSlug(productId: string): string | null {
+  return productId.startsWith("tpl:") ? productId.slice(4) : null;
+}
 
 function statusLabel(s: string): string {
   switch (s) {
@@ -71,6 +78,14 @@ export default async function AccountPage() {
         .where(and(eq(teamInvites.teamId, ownedTeamId), isNull(teamInvites.acceptedAt)))
     : [];
 
+  // Template premium yang bisa langsung diunduh dari halaman ini. Lifetime
+  // ("pro_all") mencakup semua template berbayar; selain itu hanya yang
+  // entitlement-nya dimiliki (id berformat "tpl:<slug>").
+  const ownedSlugs = access.hasLifetime
+    ? TEMPLATES.filter((t) => t.priceIdr > 0).map((t) => t.slug)
+    : access.templateIds.map((id) => id.replace(/^tpl:/, ""));
+  const ownedTemplates = TEMPLATES.filter((t) => ownedSlugs.includes(t.slug));
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -120,6 +135,21 @@ export default async function AccountPage() {
               ? access.templateIds.map((id) => getProduct(id)?.name ?? id).join(", ")
               : "belum ada"}
         </p>
+        {ownedTemplates.length > 0 && (
+          <ul className="mt-4 divide-y divide-border border-t border-border">
+            {ownedTemplates.map((t) => (
+              <li key={t.slug} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                <Link
+                  href={`/templates/${t.slug}`}
+                  className="min-w-0 font-medium hover:text-accent hover:underline"
+                >
+                  {t.name}
+                </Link>
+                <TemplateDownloadButton slug={t.slug} compact />
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="mt-4 flex flex-wrap gap-2">
           <Link href="/templates" className="btn-secondary !py-1.5 text-xs">
             Buka Template Proyek
@@ -169,6 +199,17 @@ export default async function AccountPage() {
                     {o.status === "paid" && (
                       <>
                         {" · "}
+                        {orderTemplateSlug(o.productId) && (
+                          <>
+                            <Link
+                              href={`/templates/${orderTemplateSlug(o.productId)}`}
+                              className="text-accent hover:underline"
+                            >
+                              unduh template
+                            </Link>
+                            {" · "}
+                          </>
+                        )}
                         <Link href={`/account/invoice/${o.invoiceNo}`} className="text-accent hover:underline">
                           invoice / PDF
                         </Link>

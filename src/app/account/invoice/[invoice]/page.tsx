@@ -7,6 +7,8 @@ import { db } from "@/db/client";
 import { orders } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
 import { formatIdr, getProduct } from "@/lib/products";
+import { canDownloadTemplate, getUserAccess } from "@/lib/entitlements";
+import { TemplateDownloadButton } from "@/app/templates/[slug]/download-button";
 import { PrintInvoiceButton } from "./print-button";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +37,10 @@ export default async function InvoicePage({
 
   const product = getProduct(order.productId);
   const subtotal = order.amount + (order.discountAmount ?? 0);
+  // Template yang sudah lunas bisa langsung diunduh dari halaman invoice.
+  const templateSlug = order.status === "paid" ? product?.templateSlug ?? null : null;
+  const canDownload =
+    templateSlug !== null && canDownloadTemplate(await getUserAccess(user.id), templateSlug);
   const issuedDate = new Date(order.paidAt ?? order.createdAt).toLocaleDateString("id-ID", {
     day: "numeric",
     month: "long",
@@ -139,6 +145,26 @@ export default async function InvoicePage({
           </p>
         </div>
       </article>
+
+      {templateSlug && (
+        <div className="card mt-6 p-5 print:hidden">
+          <h2 className="text-base font-semibold">Unduh produk Anda</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {canDownload
+              ? "Pembayaran lunas — unduh file template sekarang, kapan saja."
+              : "Akses template ini belum aktif untuk akun Anda."}
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {canDownload ? (
+              <TemplateDownloadButton slug={templateSlug} />
+            ) : (
+              <Link href={`/templates/${templateSlug}`} className="btn-secondary text-xs">
+                Buka halaman template
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

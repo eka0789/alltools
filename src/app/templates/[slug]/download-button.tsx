@@ -8,7 +8,14 @@ import { downloadZip } from "@/lib/zip";
 
 // Tombol unduh template: minta file map ke /api/templates/[slug]/download
 // (server memeriksa entitlement), lalu zip di browser.
-export function TemplateDownloadButton({ slug }: { slug: string }) {
+export function TemplateDownloadButton({
+  slug,
+  compact = false,
+}: {
+  slug: string;
+  /** Tombol kecil untuk daftar (mis. halaman akun). */
+  compact?: boolean;
+}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
@@ -59,13 +66,34 @@ export function TemplateDownloadButton({ slug }: { slug: string }) {
           <Lock className="h-3.5 w-3.5" />
           {error}
         </p>
-        <button type="button" onClick={download} className="btn-secondary w-full">
+        <button
+          type="button"
+          onClick={download}
+          className={compact ? "btn-secondary !py-1.5 text-xs" : "btn-secondary w-full"}
+        >
           Coba lagi
         </button>
-        <Link href="/account" className="block text-center text-xs text-accent hover:underline">
-          Cek status pembelian di akun
-        </Link>
+        {!compact && (
+          <Link href="/account" className="block text-center text-xs text-accent hover:underline">
+            Cek status pembelian di akun
+          </Link>
+        )}
       </div>
+    );
+  }
+
+  if (compact) {
+    return (
+      <button
+        type="button"
+        onClick={download}
+        disabled={busy}
+        className="btn-secondary !py-1.5 text-xs"
+        aria-label={`Unduh ${slug}`}
+      >
+        {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+        Unduh
+      </button>
     );
   }
 
