@@ -42,9 +42,6 @@ function Wordmark() {
       <span className="text-[15px] font-semibold tracking-tight">
         AktifKoding
       </span>
-      <span className="hidden rounded-full border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground xl:inline">
-        Developer Tools Pro
-      </span>
     </Link>
   );
 }
