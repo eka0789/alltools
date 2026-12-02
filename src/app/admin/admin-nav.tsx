@@ -9,6 +9,7 @@ import {
   ClipboardCheck,
   Copy,
   Flag,
+  FolderKanban,
   FolderTree,
   HeartPulse,
   Inbox,
@@ -32,14 +33,15 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-type Role = "owner" | "editor" | "moderator";
-type Cap = "moderate" | "catalog" | "billing" | "system";
+type Role = "owner" | "editor" | "moderator" | "developer";
+type Cap = "moderate" | "catalog" | "billing" | "system" | "projects";
 
-const RANK: Record<Role, number> = { moderator: 1, editor: 2, owner: 3 };
+const RANK: Record<Role, number> = { developer: 0, moderator: 1, editor: 2, owner: 3 };
 
 // Kept local (not imported from @/lib/admin) so this client component never
 // pulls server-only modules (next/headers, db) into the browser bundle.
 function allowed(role: Role, cap: Cap): boolean {
+  if (cap === "projects") return role === "owner" || role === "editor" || role === "developer";
   if (cap === "moderate") return RANK[role] >= 1;
   if (cap === "catalog") return RANK[role] >= 2;
   return role === "owner";
@@ -55,7 +57,10 @@ interface Item {
 const SECTIONS: { title: string; items: Item[] }[] = [
   {
     title: "Ringkasan",
-    items: [{ href: "/admin", label: "Dashboard", icon: LayoutDashboard, cap: "moderate" }],
+    items: [
+      { href: "/admin", label: "Dashboard", icon: LayoutDashboard, cap: "moderate" },
+      { href: "/admin/project-orders", label: "Project Orders", icon: FolderKanban, cap: "projects" },
+    ],
   },
   {
     title: "Katalog",

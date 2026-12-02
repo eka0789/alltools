@@ -4,9 +4,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Heart, Plus, Search, Sparkles, UserRound } from "lucide-react";
+import { ChevronDown, FolderKanban, Heart, Plus, Search, Sparkles, UserRound } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { CommandPalette } from "./command-palette";
+import { NotificationBell } from "./project-orders/notification-bell";
 import { useFavorites } from "@/lib/client-store";
 
 const PRIMARY_LINKS = [
@@ -14,6 +15,7 @@ const PRIMARY_LINKS = [
   { href: "/templates", label: "Templates" },
   { href: "/generators", label: "Generators" },
   { href: "/ai-review", label: "AI Review" },
+  { href: "/order", label: "Order Proyek" },
   { href: "/pricing", label: "Pricing", proBadge: true },
 ];
 
@@ -170,6 +172,21 @@ export function Navbar() {
                 </span>
               )}
             </Link>
+            <NotificationBell signedIn={signedIn} />
+            {signedIn && (
+              <Link
+                href="/dashboard"
+                aria-label="Dashboard Proyek"
+                title="Dashboard Proyek & Live Chat"
+                className={`relative hidden h-8 w-8 items-center justify-center rounded-lg border transition-colors sm:inline-flex ${
+                  isActive("/dashboard")
+                    ? "border-accent bg-accent-soft text-accent"
+                    : "border-border text-muted-foreground hover:border-accent hover:text-accent"
+                }`}
+              >
+                <FolderKanban className="h-3.5 w-3.5" />
+              </Link>
+            )}
             <Link
               href={signedIn ? "/account" : "/login"}
               aria-label={signedIn ? "My Account" : "Sign in to sync your shortlist"}
@@ -247,6 +264,13 @@ export function Navbar() {
                 className="rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 {signedIn ? "My Account & Pro" : "Sign in"}
+              </Link>
+              <Link
+                href="/dashboard"
+                onClick={() => setOpen(false)}
+                className="rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                Dashboard Proyek
               </Link>
               <Link
                 href="/favorites"

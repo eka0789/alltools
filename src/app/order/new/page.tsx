@@ -1,0 +1,65 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { getSessionUser } from "@/lib/auth";
+import { getUserProfile } from "@/lib/project-orders/service";
+import { OrderWizard } from "@/components/project-orders/order-wizard";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Ajukan Proyek Baru — Order Wizard",
+  description:
+    "Lengkapi formulir pengajuan proyek, perbaikan aplikasi, penambahan fitur, atau konsultasi teknis dengan AktifKoding.",
+};
+
+export default async function NewOrderPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  const category = typeof sp.category === "string" ? sp.category : undefined;
+  const stepRaw = typeof sp.step === "string" ? Number.parseInt(sp.step, 10) : undefined;
+
+  const user = await getSessionUser();
+  const profile = user ? await getUserProfile(user.id) : null;
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-10">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <Link
+            href="/order"
+            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Kembali ke Layanan Order
+          </Link>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+            Formulir Pengajuan Proyek
+          </h1>
+        </div>
+        <Link href="/dashboard" className="btn-secondary text-xs">
+          Lihat Order Saya
+        </Link>
+      </div>
+
+      <OrderWizard
+        initialCategory={category}
+        initialStep={stepRaw}
+        signedInUser={
+          user
+            ? {
+                email: user.email,
+                fullName: profile?.fullName ?? "",
+                whatsapp: profile?.whatsapp ?? "",
+                companyName: profile?.companyName ?? "",
+                preferredContact: profile?.preferredContact ?? "chat",
+              }
+            : null
+        }
+      />
+    </div>
+  );
+}

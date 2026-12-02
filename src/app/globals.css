@@ -88,6 +88,18 @@ body {
   border-radius: 0.75rem;
 }
 
+.card-glow {
+  background: var(--card);
+  border: 1px solid color-mix(in oklab, var(--accent) 32%, var(--border));
+  border-radius: 0.75rem;
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 12%, transparent),
+    0 12px 32px -12px color-mix(in oklab, var(--accent) 22%, transparent);
+}
+
+.glow-accent {
+  box-shadow: 0 0 24px -6px color-mix(in oklab, var(--accent) 45%, transparent);
+}
+
 .input {
   width: 100%;
   background: var(--background);

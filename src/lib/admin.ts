@@ -17,8 +17,14 @@ export const ADMIN_COOKIE = "at_admin";
 // Tokens may contain ":" (only the first two separators are structural for
 // the 3+ segment form), so SSH-style base64 tokens are safe.
 
-export type AdminRole = "owner" | "editor" | "moderator";
-export type Capability = "moderate" | "catalog" | "billing" | "system";
+export type AdminRole = "owner" | "editor" | "moderator" | "developer";
+export type Capability =
+  | "moderate"
+  | "catalog"
+  | "billing"
+  | "system"
+  | "projects"
+  | "projects_manage";
 
 export interface AdminIdentity {
   name: string;
@@ -31,7 +37,12 @@ interface TokenEntry {
   token: string;
 }
 
-const ROLE_RANK: Record<AdminRole, number> = { moderator: 1, editor: 2, owner: 3 };
+const ROLE_RANK: Record<AdminRole, number> = {
+  developer: 0,
+  moderator: 1,
+  editor: 2,
+  owner: 3,
+};
 
 export function roleCan(role: AdminRole, capability: Capability): boolean {
   switch (capability) {
@@ -42,13 +53,30 @@ export function roleCan(role: AdminRole, capability: Capability): boolean {
     case "billing":
     case "system":
       return role === "owner";
+    case "projects":
+      return role === "owner" || role === "editor" || role === "developer";
+    case "projects_manage":
+      return role === "owner" || role === "editor";
     default:
       return false;
   }
 }
 
 export function isAdminRole(value: string): value is AdminRole {
-  return value === "owner" || value === "editor" || value === "moderator";
+  return (
+    value === "owner" ||
+    value === "editor" ||
+    value === "moderator" ||
+    value === "developer"
+  );
+}
+
+function normalizeRoleAlias(raw: string): AdminRole | null {
+  const lower = raw.trim().toLowerCase();
+  if (lower === "super_admin" || lower === "superadmin") return "owner";
+  if (lower === "admin") return "editor";
+  if (isAdminRole(lower)) return lower;
+  return null;
 }
 
 function parseEntries(): TokenEntry[] {
@@ -61,10 +89,10 @@ function parseEntries(): TokenEntry[] {
       const bits = part.split(":");
       if (bits.length >= 3) {
         const name = bits[0].trim();
-        const roleRaw = bits[1].trim();
+        const role = normalizeRoleAlias(bits[1]);
         const token = bits.slice(2).join(":").trim();
-        if (name && token && isAdminRole(roleRaw)) {
-          entries.push({ name, role: roleRaw, token });
+        if (name && token && role) {
+          entries.push({ name, role, token });
         }
       } else if (bits.length === 2) {
         const name = bits[0].trim();
@@ -76,6 +104,19 @@ function parseEntries(): TokenEntry[] {
   const legacy = process.env.ADMIN_TOKEN?.trim();
   if (legacy) entries.push({ name: "admin", role: "owner", token: legacy });
   return entries;
+}
+
+export function listConfiguredStaff(): { name: string; role: AdminRole }[] {
+  const seen = new Set<string>();
+  const staff: { name: string; role: AdminRole }[] = [];
+  for (const entry of parseEntries()) {
+    if (entry.role === "moderator") continue;
+    const key = entry.name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    staff.push({ name: entry.name, role: entry.role });
+  }
+  return staff;
 }
 
 // Fail closed: without any configured token there is deliberately no way to

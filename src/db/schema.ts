@@ -613,6 +613,353 @@ export const glossaryTerms = sqliteTable("glossary_terms", {
   updatedAt: integer("updated_at").notNull(),
 });
 
+// ── Project Order, Fix Request & Real-Time Client Collaboration ───────────
+
+export const userProfiles = sqliteTable("user_profiles", {
+  userId: integer("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  fullName: text("full_name").notNull().default(""),
+  whatsapp: text("whatsapp").notNull().default(""),
+  companyName: text("company_name").notNull().default(""),
+  preferredContact: text("preferred_contact").notNull().default("chat"), // chat | whatsapp | email
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export const projectOrderSequences = sqliteTable("project_order_sequences", {
+  year: integer("year").primaryKey(),
+  lastSeq: integer("last_seq").notNull().default(0),
+});
+
+export const projectOrders = sqliteTable(
+  "project_orders",
+  {
+    id: text("id").primaryKey(), // UUID
+    orderNumber: text("order_number").notNull().unique(), // AK-YYYY-XXXX
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    serviceCategory: text("service_category").notNull(), // new_project | fix_project | add_feature | consultation | other
+    serviceSubcategory: text("service_subcategory").notNull().default(""),
+    projectName: text("project_name").notNull(),
+    shortDescription: text("short_description").notNull(),
+    status: text("status").notNull().default("pending"),
+    paymentStatus: text("payment_status").notNull().default("unpaid"),
+    initialBudgetIdr: integer("initial_budget_idr"), // immutable initial client budget (integer IDR)
+    isBudgetFlexible: integer("is_budget_flexible", { mode: "boolean" }).notNull().default(false),
+    approvedBudgetIdr: integer("approved_budget_idr"), // set only when quotation is approved
+    deadlinePreset: text("deadline_preset").notNull().default("flexible"),
+    deadlineDate: integer("deadline_date"), // unix ms
+    confirmedDeadlineDate: integer("confirmed_deadline_date"), // unix ms
+    priority: text("priority").notNull().default("normal"), // normal | urgent | critical
+    contactName: text("contact_name").notNull(),
+    contactEmail: text("contact_email").notNull(),
+    contactWhatsapp: text("contact_whatsapp").notNull().default(""),
+    companyName: text("company_name").notNull().default(""),
+    preferredContact: text("preferred_contact").notNull().default("chat"),
+    internalNotes: text("internal_notes").notNull().default(""),
+    lastActivityAt: integer("last_activity_at").notNull(),
+    deletedAt: integer("deleted_at"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [
+    index("project_orders_user_idx").on(t.userId),
+    index("project_orders_status_idx").on(t.status),
+    index("project_orders_category_idx").on(t.serviceCategory),
+    index("project_orders_priority_idx").on(t.priority),
+    index("project_orders_created_idx").on(t.createdAt),
+    index("project_orders_activity_idx").on(t.lastActivityAt),
+  ],
+);
+
+export const projectOrderRequirements = sqliteTable("project_order_requirements", {
+  id: text("id").primaryKey(),
+  orderId: text("order_id")
+    .notNull()
+    .unique()
+    .references(() => projectOrders.id, { onDelete: "cascade" }),
+  detailedRequirements: text("detailed_requirements").notNull().default(""),
+  currentProblems: text("current_problems").notNull().default(""),
+  targetUsers: text("target_users").notNull().default(""),
+  currentTechStack: text("current_tech_stack").notNull().default(""),
+  desiredTechStack: text("desired_tech_stack").notNull().default(""),
+  platforms: text("platforms").notNull().default("[]"), // JSON string[]
+  keyFeatures: text("key_features").notNull().default(""),
+  expectedOutput: text("expected_output").notNull().default(""),
+  problemUrl: text("problem_url").notNull().default(""),
+  errorMessage: text("error_message").notNull().default(""),
+  reproductionSteps: text("reproduction_steps").notNull().default(""),
+  isProduction: integer("is_production", { mode: "boolean" }),
+  operationalImpact: text("operational_impact").notNull().default(""),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export const projectStagedUploads = sqliteTable(
+  "project_staged_uploads",
+  {
+    id: text("id").primaryKey(),
+    uploadToken: text("upload_token").notNull().unique(),
+    category: text("category").notNull().default("reference"),
+    originalName: text("original_name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    storageDriver: text("storage_driver").notNull().default("fs"), // fs | db
+    storageKey: text("storage_key").notNull(),
+    claimedOrderId: text("claimed_order_id"),
+    expiresAt: integer("expires_at").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("project_staged_uploads_expires_idx").on(t.expiresAt)],
+);
+
+export const projectAttachmentBlobs = sqliteTable("project_attachment_blobs", {
+  storageKey: text("storage_key").primaryKey(),
+  dataBase64: text("data_base64").notNull(),
+  createdAt: integer("created_at").notNull(),
+});
+
+export const projectOrderAttachments = sqliteTable(
+  "project_order_attachments",
+  {
+    id: text("id").primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => projectOrders.id, { onDelete: "cascade" }),
+    uploadedByRole: text("uploaded_by_role").notNull().default("customer"),
+    uploadedById: text("uploaded_by_id").notNull().default(""),
+    category: text("category").notNull().default("reference"),
+    originalName: text("original_name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    storageDriver: text("storage_driver").notNull().default("fs"),
+    storageKey: text("storage_key").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("project_order_attachments_order_idx").on(t.orderId)],
+);
+
+export const projectOrderLinks = sqliteTable(
+  "project_order_links",
+  {
+    id: text("id").primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => projectOrders.id, { onDelete: "cascade" }),
+    linkType: text("link_type").notNull().default("other"), // github | figma | drive | reference | api_docs | other
+    label: text("label").notNull().default(""),
+    url: text("url").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("project_order_links_order_idx").on(t.orderId)],
+);
+
+export const projectConversations = sqliteTable("project_conversations", {
+  id: text("id").primaryKey(),
+  orderId: text("order_id")
+    .notNull()
+    .unique()
+    .references(() => projectOrders.id, { onDelete: "cascade" }),
+  lastMessageAt: integer("last_message_at"),
+  lastMessagePreview: text("last_message_preview").notNull().default(""),
+  clientLastReadAt: integer("client_last_read_at"),
+  staffLastReadAt: integer("staff_last_read_at"),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export const projectMessages = sqliteTable(
+  "project_messages",
+  {
+    id: text("id").primaryKey(),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => projectConversations.id, { onDelete: "cascade" }),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => projectOrders.id, { onDelete: "cascade" }),
+    senderRole: text("sender_role").notNull(), // customer | developer | admin | system
+    senderId: text("sender_id").notNull().default(""),
+    senderName: text("sender_name").notNull(),
+    body: text("body").notNull().default(""),
+    replyToMessageId: text("reply_to_message_id"),
+    readAt: integer("read_at"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [
+    index("project_messages_conv_created_idx").on(t.conversationId, t.createdAt),
+    index("project_messages_order_created_idx").on(t.orderId, t.createdAt),
+  ],
+);
+
+export const projectMessageAttachments = sqliteTable(
+  "project_message_attachments",
+  {
+    id: text("id").primaryKey(),
+    messageId: text("message_id")
+      .notNull()
+      .references(() => projectMessages.id, { onDelete: "cascade" }),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => projectOrders.id, { onDelete: "cascade" }),
+    originalName: text("original_name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    storageDriver: text("storage_driver").notNull().default("fs"),
+    storageKey: text("storage_key").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("project_msg_att_msg_idx").on(t.messageId)],
+);
+
+export const projectQuotations = sqliteTable(
+  "project_quotations",
+  {
+    id: text("id").primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => projectOrders.id, { onDelete: "cascade" }),
+    version: integer("version").notNull().default(1),
+    status: text("status").notNull().default("sent"), // draft | sent | approved | revision_requested | rejected | superseded
+    totalAmountIdr: integer("total_amount_idr").notNull(),
+    estimatedDuration: text("estimated_duration").notNull().default(""),
+    scopeOfWork: text("scope_of_work").notNull().default(""),
+    deliverables: text("deliverables").notNull().default(""),
+    revisionCount: integer("revision_count").notNull().default(2),
+    paymentTerms: text("payment_terms").notNull().default(""),
+    additionalNotes: text("additional_notes").notNull().default(""),
+    createdBy: text("created_by").notNull(),
+    clientResponseNote: text("client_response_note").notNull().default(""),
+    respondedAt: integer("responded_at"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [index("project_quotations_order_idx").on(t.orderId, t.version)],
+);
+
+export const projectQuotationItems = sqliteTable(
+  "project_quotation_items",
+  {
+    id: text("id").primaryKey(),
+    quotationId: text("quotation_id")
+      .notNull()
+      .references(() => projectQuotations.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    amountIdr: integer("amount_idr").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (t) => [index("project_quotation_items_q_idx").on(t.quotationId)],
+);
+
+export const projectStatusHistories = sqliteTable(
+  "project_status_histories",
+  {
+    id: text("id").primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => projectOrders.id, { onDelete: "cascade" }),
+    previousStatus: text("previous_status"),
+    newStatus: text("new_status").notNull(),
+    actorRole: text("actor_role").notNull(),
+    actorName: text("actor_name").notNull(),
+    notes: text("notes").notNull().default(""),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("project_status_histories_order_idx").on(t.orderId, t.createdAt)],
+);
+
+export const projectActivityLogs = sqliteTable(
+  "project_activity_logs",
+  {
+    id: text("id").primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => projectOrders.id, { onDelete: "cascade" }),
+    eventType: text("event_type").notNull(),
+    title: text("title").notNull(),
+    detail: text("detail").notNull().default(""),
+    actorRole: text("actor_role").notNull(),
+    actorName: text("actor_name").notNull(),
+    visibility: text("visibility").notNull().default("all"), // all | internal
+    metadataJson: text("metadata_json").notNull().default("{}"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("project_activity_logs_order_idx").on(t.orderId, t.createdAt)],
+);
+
+export const developerAssignments = sqliteTable(
+  "developer_assignments",
+  {
+    id: text("id").primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => projectOrders.id, { onDelete: "cascade" }),
+    developerName: text("developer_name").notNull(),
+    developerRole: text("developer_role").notNull().default("developer"),
+    assignedBy: text("assigned_by").notNull(),
+    notes: text("notes").notNull().default(""),
+    active: integer("active", { mode: "boolean" }).notNull().default(true),
+    assignedAt: integer("assigned_at").notNull(),
+    unassignedAt: integer("unassigned_at"),
+  },
+  (t) => [
+    index("developer_assignments_order_idx").on(t.orderId, t.active),
+    index("developer_assignments_dev_idx").on(t.developerName, t.active),
+  ],
+);
+
+export const userNotifications = sqliteTable(
+  "user_notifications",
+  {
+    id: text("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    orderId: text("order_id").references(() => projectOrders.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull().default(""),
+    link: text("link"),
+    idempotencyKey: text("idempotency_key").unique(),
+    readAt: integer("read_at"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [
+    index("user_notifications_user_created_idx").on(t.userId, t.createdAt),
+    index("user_notifications_user_read_idx").on(t.userId, t.readAt),
+  ],
+);
+
+export const notificationPreferences = sqliteTable("notification_preferences", {
+  userId: integer("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  inAppEnabled: integer("in_app_enabled", { mode: "boolean" }).notNull().default(true),
+  emailEnabled: integer("email_enabled", { mode: "boolean" }).notNull().default(true),
+  whatsappEnabled: integer("whatsapp_enabled", { mode: "boolean" }).notNull().default(false),
+  webPushEnabled: integer("web_push_enabled", { mode: "boolean" }).notNull().default(false),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export type UserProfile = typeof userProfiles.$inferSelect;
+export type ProjectOrder = typeof projectOrders.$inferSelect;
+export type ProjectOrderRequirement = typeof projectOrderRequirements.$inferSelect;
+export type ProjectStagedUpload = typeof projectStagedUploads.$inferSelect;
+export type ProjectOrderAttachment = typeof projectOrderAttachments.$inferSelect;
+export type ProjectOrderLink = typeof projectOrderLinks.$inferSelect;
+export type ProjectConversation = typeof projectConversations.$inferSelect;
+export type ProjectMessage = typeof projectMessages.$inferSelect;
+export type ProjectMessageAttachment = typeof projectMessageAttachments.$inferSelect;
+export type ProjectQuotation = typeof projectQuotations.$inferSelect;
+export type ProjectQuotationItem = typeof projectQuotationItems.$inferSelect;
+export type ProjectStatusHistory = typeof projectStatusHistories.$inferSelect;
+export type ProjectActivityLog = typeof projectActivityLogs.$inferSelect;
+export type DeveloperAssignment = typeof developerAssignments.$inferSelect;
+export type UserNotification = typeof userNotifications.$inferSelect;
+export type NotificationPreference = typeof notificationPreferences.$inferSelect;
+
 export type Tool = typeof tools.$inferSelect;
 export type NewTool = typeof tools.$inferInsert;
 export type Category = typeof categories.$inferSelect;

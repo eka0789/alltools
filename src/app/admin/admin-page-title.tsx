@@ -14,6 +14,7 @@ const LABELS: Record<string, string> = {
   feedback: "Reports",
   stacks: "Shared Stacks",
   orders: "Orders",
+  "project-orders": "Project Orders",
   approvals: "Approvals",
   products: "Produk & Harga",
   users: "Users",

@@ -6,7 +6,7 @@ import { Menu, X } from "lucide-react";
 import { AdminNav } from "./admin-nav";
 import { logoutAction } from "./actions";
 
-type Role = "owner" | "editor" | "moderator";
+type Role = "owner" | "editor" | "moderator" | "developer";
 
 export function AdminMobileNav({
   role,

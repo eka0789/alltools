@@ -11,7 +11,7 @@ export default function robots(): MetadataRoute.Robots {
         // crawlers on the canonical browsable pages instead. /favorites and
         // /compare (exact) render per-visitor (localStorage) shells, while
         // /compare/[pair] are indexable SEO comparison pages in sitemap.xml.
-        disallow: ["/admin", "/api", "/search", "/favorites", "/compare$", "/stacks/custom"],
+        disallow: ["/admin", "/dashboard", "/api", "/search", "/favorites", "/compare$", "/stacks/custom"],
       },
     ],
     sitemap: `${base}/sitemap.xml`,

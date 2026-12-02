@@ -94,6 +94,9 @@ export default async function AccountPage() {
           <p className="mt-1 text-sm text-muted-foreground">{user.email}</p>
         </div>
         <div className="flex items-center gap-2">
+          <Link href="/dashboard" className="btn-primary text-xs">
+            Dashboard Proyek &amp; Live Chat
+          </Link>
           <Link href="/favorites" className="btn-secondary text-xs">
             Shortlist
           </Link>
