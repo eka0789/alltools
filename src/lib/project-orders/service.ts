@@ -472,6 +472,117 @@ export async function listClientOrders(
   };
 }
 
+const ADMIN_PENDING_PROJECT_ORDER_STATUSES = [
+  "pending",
+  "under_review",
+  "need_information",
+] as const;
+
+async function getDeveloperAssignedOrderIds(developerName: string): Promise<string[]> {
+  const assigned = await db
+    .select({ orderId: developerAssignments.orderId })
+    .from(developerAssignments)
+    .where(
+      and(
+        eq(developerAssignments.active, true),
+        sql`lower(${developerAssignments.developerName}) = lower(${developerName})`,
+      ),
+    );
+  return assigned.map((a) => a.orderId);
+}
+
+/**
+ * Counts actionable project orders (`pending`, `under_review`, `need_information`)
+ * scoped to the admin's RBAC visibility (developers see only assigned orders).
+ */
+export async function countPendingAdminProjectOrders(identity: AdminIdentity): Promise<number> {
+  await ensureProjectOrderSchema();
+  const conditions = [
+    isNull(projectOrders.deletedAt),
+    inArray(projectOrders.status, [...ADMIN_PENDING_PROJECT_ORDER_STATUSES]),
+  ];
+
+  if (identity.role === "developer") {
+    const ids = await getDeveloperAssignedOrderIds(identity.name);
+    if (ids.length === 0) return 0;
+    conditions.push(inArray(projectOrders.id, ids));
+  }
+
+  const rows = await db
+    .select({ n: sql<number>`count(*)` })
+    .from(projectOrders)
+    .where(and(...conditions));
+  return Number(rows[0]?.n ?? 0);
+}
+
+/**
+ * Returns dashboard metrics and recent project orders scoped by the admin's role.
+ */
+export async function getAdminProjectOrderDashboardSummary(
+  identity: AdminIdentity,
+  recentLimit = 5,
+): Promise<{
+  total: number;
+  pendingReview: number;
+  recent: {
+    id: string;
+    orderNumber: string;
+    projectName: string;
+    contactName: string;
+    status: string;
+    priority: string;
+    initialBudgetIdr: number | null;
+    isBudgetFlexible: boolean;
+    approvedBudgetIdr: number | null;
+    createdAt: number;
+  }[];
+}> {
+  await ensureProjectOrderSchema();
+  const baseConditions = [isNull(projectOrders.deletedAt)];
+
+  if (identity.role === "developer") {
+    const ids = await getDeveloperAssignedOrderIds(identity.name);
+    if (ids.length === 0) {
+      return { total: 0, pendingReview: 0, recent: [] };
+    }
+    baseConditions.push(inArray(projectOrders.id, ids));
+  }
+
+  const baseWhere = and(...baseConditions);
+  const pendingWhere = and(
+    ...baseConditions,
+    inArray(projectOrders.status, [...ADMIN_PENDING_PROJECT_ORDER_STATUSES]),
+  );
+
+  const [totalRows, pendingRows, recent] = await Promise.all([
+    db.select({ n: sql<number>`count(*)` }).from(projectOrders).where(baseWhere),
+    db.select({ n: sql<number>`count(*)` }).from(projectOrders).where(pendingWhere),
+    db
+      .select({
+        id: projectOrders.id,
+        orderNumber: projectOrders.orderNumber,
+        projectName: projectOrders.projectName,
+        contactName: projectOrders.contactName,
+        status: projectOrders.status,
+        priority: projectOrders.priority,
+        initialBudgetIdr: projectOrders.initialBudgetIdr,
+        isBudgetFlexible: projectOrders.isBudgetFlexible,
+        approvedBudgetIdr: projectOrders.approvedBudgetIdr,
+        createdAt: projectOrders.createdAt,
+      })
+      .from(projectOrders)
+      .where(baseWhere)
+      .orderBy(desc(projectOrders.createdAt))
+      .limit(Math.max(1, Math.min(20, recentLimit))),
+  ]);
+
+  return {
+    total: Number(totalRows[0]?.n ?? 0),
+    pendingReview: Number(pendingRows[0]?.n ?? 0),
+    recent,
+  };
+}
+
 export async function listAdminProjectOrders(
   identity: AdminIdentity,
   opts?: {

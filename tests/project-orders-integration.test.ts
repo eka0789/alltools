@@ -361,4 +361,68 @@ describe("Project Order & Collaboration End-to-End Integration", () => {
     const unreadAfter = await notifs.getUnreadUserNotificationCount(customerAId);
     expect(unreadAfter).toBe(0);
   });
+
+  it("scopes admin project order counts, dashboard summary, and parsed platforms by role", async () => {
+    const detailA = await service.getProjectOrderDetail(orderAId, {
+      role: "admin",
+      staffName: "owner-admin",
+      adminRole: "owner",
+    });
+    const detailB = await service.getProjectOrderDetail(orderBId, {
+      role: "admin",
+      staffName: "owner-admin",
+      adminRole: "owner",
+    });
+    expect(detailA!.requirements?.platforms).toEqual(["Web"]);
+    expect(detailB!.requirements?.platforms).toEqual(["API"]);
+
+    // Order A is currently 'approved', Order B is 'pending'
+    const ownerPendingInitial = await service.countPendingAdminProjectOrders({
+      name: "owner-admin",
+      role: "owner",
+    });
+    expect(ownerPendingInitial).toBe(1);
+
+    const unassignedDevPending = await service.countPendingAdminProjectOrders({
+      name: "other-dev",
+      role: "developer",
+    });
+    expect(unassignedDevPending).toBe(0);
+
+    // Move Order A (assigned to budi-dev) to 'need_information' -> counts as pending review
+    await service.updateOrderStatus(
+      orderAId,
+      { role: "developer", name: "budi-dev" },
+      { status: "need_information", notes: "Need staging credentials" },
+    );
+
+    const budiPending = await service.countPendingAdminProjectOrders({
+      name: "budi-dev",
+      role: "developer",
+    });
+    expect(budiPending).toBe(1);
+
+    const ownerPendingAfter = await service.countPendingAdminProjectOrders({
+      name: "owner-admin",
+      role: "owner",
+    });
+    expect(ownerPendingAfter).toBe(2);
+
+    const ownerSummary = await service.getAdminProjectOrderDashboardSummary({
+      name: "owner-admin",
+      role: "owner",
+    });
+    expect(ownerSummary.total).toBe(2);
+    expect(ownerSummary.pendingReview).toBe(2);
+    expect(ownerSummary.recent.map((r) => r.id)).toContain(orderAId);
+    expect(ownerSummary.recent.map((r) => r.id)).toContain(orderBId);
+
+    const budiSummary = await service.getAdminProjectOrderDashboardSummary({
+      name: "budi-dev",
+      role: "developer",
+    });
+    expect(budiSummary.total).toBe(1);
+    expect(budiSummary.pendingReview).toBe(1);
+    expect(budiSummary.recent.map((r) => r.id)).toEqual([orderAId]);
+  });
 });

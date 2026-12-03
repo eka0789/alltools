@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FolderKanban, MessageSquare, Search } from "lucide-react";
+import { Download, FolderKanban, MessageSquare, Search } from "lucide-react";
 import { getAdminIdentity, listConfiguredStaff, roleCan } from "@/lib/admin";
 import {
   formatRelativeTimeId,
@@ -58,6 +58,20 @@ export default async function AdminProjectOrdersPage({
   const staff = listConfiguredStaff();
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
 
+  function buildPageHref(targetPage: number): string {
+    const params = new URLSearchParams();
+    if (status !== "all") params.set("status", status);
+    if (category !== "all") params.set("category", category);
+    if (priority !== "all") params.set("priority", priority);
+    if (assignee !== "all") params.set("assignee", assignee);
+    if (sort !== "created_desc") params.set("sort", sort);
+    if (q) params.set("q", q);
+    if (dateFromStr) params.set("dateFrom", dateFromStr);
+    if (dateToStr) params.set("dateTo", dateToStr);
+    params.set("page", String(targetPage));
+    return `/admin/project-orders?${params.toString()}`;
+  }
+
   return (
     <div className="space-y-5 py-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -71,6 +85,10 @@ export default async function AdminProjectOrdersPage({
             {identity.role === "developer" ? "yang ditugaskan kepada Anda" : "terdaftar"}.
           </p>
         </div>
+        <a href="/admin/export?type=project_orders" className="btn-secondary h-9 text-xs">
+          <Download className="h-3.5 w-3.5" />
+          Export CSV
+        </a>
       </div>
 
       {/* Filters & Search */}
@@ -275,7 +293,7 @@ export default async function AdminProjectOrdersPage({
           <div className="flex gap-2">
             {page > 1 && (
               <Link
-                href={`/admin/project-orders?status=${encodeURIComponent(status)}&category=${encodeURIComponent(category)}&priority=${encodeURIComponent(priority)}&q=${encodeURIComponent(q)}&sort=${encodeURIComponent(sort)}&page=${page - 1}`}
+                href={buildPageHref(page - 1)}
                 className="btn-secondary !px-3 !py-1 text-xs"
               >
                 Sebelumnya
@@ -283,7 +301,7 @@ export default async function AdminProjectOrdersPage({
             )}
             {page < totalPages && (
               <Link
-                href={`/admin/project-orders?status=${encodeURIComponent(status)}&category=${encodeURIComponent(category)}&priority=${encodeURIComponent(priority)}&q=${encodeURIComponent(q)}&sort=${encodeURIComponent(sort)}&page=${page + 1}`}
+                href={buildPageHref(page + 1)}
                 className="btn-secondary !px-3 !py-1 text-xs"
               >
                 Berikutnya

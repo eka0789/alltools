@@ -1,14 +1,15 @@
 import { NextRequest } from "next/server";
-import { and, desc, eq, like, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { db, DB_ACTIVE } from "@/db/client";
-import { orders, submissions, users } from "@/db/schema";
+import { ensureProjectOrderSchema } from "@/db/ensure-project-order-schema";
+import { developerAssignments, orders, projectOrders, submissions, users } from "@/db/schema";
 import { getAdminIdentity, roleCan } from "@/lib/admin";
 import { getCatalog } from "@/lib/data";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Cmd+K admin palette backend. Small, bounded result sets across the four
+// Cmd+K admin palette backend. Small, bounded result sets across the core
 // entities operators look up most. Read-only.
 export async function GET(req: NextRequest) {
   const identity = await getAdminIdentity();
@@ -16,11 +17,13 @@ export async function GET(req: NextRequest) {
 
   const q = (req.nextUrl.searchParams.get("q") ?? "").trim();
   if (q.length < 2) {
-    return Response.json({ tools: [], submissions: [], orders: [], users: [] });
+    return Response.json({ tools: [], submissions: [], orders: [], projectOrders: [], users: [] });
   }
 
   const canCatalog = roleCan(identity.role, "catalog");
   const canBilling = roleCan(identity.role, "billing");
+  const canProjects = roleCan(identity.role, "projects");
+  const canProjectsManage = roleCan(identity.role, "projects_manage");
 
   const catalog = getCatalog();
   const needle = q.toLowerCase();
@@ -43,11 +46,52 @@ export async function GET(req: NextRequest) {
 
   let submissionsResult: { id: number; title: string; subtitle: string; href: string }[] = [];
   let ordersResult: { id: number; title: string; subtitle: string; href: string }[] = [];
+  let projectOrdersResult: { id: string; title: string; subtitle: string; href: string }[] = [];
   let usersResult: { id: number; title: string; subtitle: string; href: string }[] = [];
 
   if (DB_ACTIVE) {
     try {
-      const [subRows, orderRows, userRows] = await Promise.all([
+      const projectOrderQuery = async () => {
+        if (!canProjects) return [];
+        await ensureProjectOrderSchema().catch(() => undefined);
+        const conditions = [
+          isNull(projectOrders.deletedAt),
+          or(
+            like(projectOrders.orderNumber, `%${q.toUpperCase()}%`),
+            like(projectOrders.projectName, `%${q}%`),
+            like(projectOrders.contactName, `%${q}%`),
+            like(projectOrders.contactEmail, `%${needle}%`),
+          )!,
+        ];
+        if (!canProjectsManage) {
+          const assigned = await db
+            .select({ orderId: developerAssignments.orderId })
+            .from(developerAssignments)
+            .where(
+              and(
+                eq(developerAssignments.active, true),
+                sql`lower(${developerAssignments.developerName}) = lower(${identity.name})`,
+              ),
+            );
+          const ids = assigned.map((a) => a.orderId);
+          if (ids.length === 0) return [];
+          conditions.push(inArray(projectOrders.id, ids));
+        }
+        return db
+          .select({
+            id: projectOrders.id,
+            orderNumber: projectOrders.orderNumber,
+            projectName: projectOrders.projectName,
+            contactName: projectOrders.contactName,
+            status: projectOrders.status,
+          })
+          .from(projectOrders)
+          .where(and(...conditions))
+          .orderBy(desc(projectOrders.createdAt))
+          .limit(5);
+      };
+
+      const [subRows, orderRows, projectOrderRows, userRows] = await Promise.all([
         db
           .select({ id: submissions.id, name: submissions.name, url: submissions.url })
           .from(submissions)
@@ -81,6 +125,7 @@ export async function GET(req: NextRequest) {
               .orderBy(desc(orders.createdAt))
               .limit(5)
           : Promise.resolve([]),
+        projectOrderQuery(),
         canBilling
           ? db
               .select({ id: users.id, email: users.email })
@@ -102,6 +147,12 @@ export async function GET(req: NextRequest) {
         subtitle: `${row.email} · ${row.status}`,
         href: `/admin/orders/${row.invoiceNo}`,
       }));
+      projectOrdersResult = projectOrderRows.map((row) => ({
+        id: row.id,
+        title: `${row.orderNumber} · ${row.projectName}`,
+        subtitle: `${row.contactName} · ${row.status}`,
+        href: `/admin/project-orders/${row.id}`,
+      }));
       usersResult = userRows.map((row) => ({
         id: row.id,
         title: row.email,
@@ -117,6 +168,7 @@ export async function GET(req: NextRequest) {
     tools,
     submissions: submissionsResult,
     orders: ordersResult,
+    projectOrders: projectOrdersResult,
     users: usersResult,
   });
 }

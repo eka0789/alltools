@@ -184,6 +184,18 @@ export default async function AdminProjectOrderDetailPage({
                 <p className="mt-1">{requirements.desiredTechStack}</p>
               </div>
             )}
+            {requirements.platforms.length > 0 && (
+              <div>
+                <p className="font-semibold text-muted-foreground">Target Platform</p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {requirements.platforms.map((platform) => (
+                    <span key={platform} className="tag-badge">
+                      {platform}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
             {requirements.keyFeatures && (
               <div>
                 <p className="font-semibold text-muted-foreground">Fitur Utama</p>

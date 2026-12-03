@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Bell } from "lucide-react";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { db, DB_ACTIVE } from "@/db/client";
-import { approvals, feedback, projectOrders, submissions } from "@/db/schema";
-import { ensureProjectOrderSchema } from "@/db/ensure-project-order-schema";
-import { getAdminIdentity } from "@/lib/admin";
+import { approvals, feedback, submissions } from "@/db/schema";
+import { getAdminIdentity, roleCan } from "@/lib/admin";
+import { countPendingAdminProjectOrders } from "@/lib/project-orders/service";
 import { unreadNotificationCount } from "@/lib/notifications";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AdminNav } from "./admin-nav";
@@ -51,17 +51,9 @@ export default async function AdminLayout({
       counts["/admin/submissions"] = Number(pendingSubs[0]?.n ?? 0);
       counts["/admin/feedback"] = Number(openFeedback[0]?.n ?? 0);
       counts["/admin/approvals"] = Number(pendingApprovals[0]?.n ?? 0);
-      await ensureProjectOrderSchema().catch(() => undefined);
-      const pendingProjectOrders = await db
-        .select({ n: sql<number>`count(*)` })
-        .from(projectOrders)
-        .where(
-          and(
-            isNull(projectOrders.deletedAt),
-            inArray(projectOrders.status, ["pending", "under_review", "need_information"]),
-          ),
-        );
-      counts["/admin/project-orders"] = Number(pendingProjectOrders[0]?.n ?? 0);
+      if (roleCan(identity.role, "projects")) {
+        counts["/admin/project-orders"] = await countPendingAdminProjectOrders(identity);
+      }
     } catch {
       // counts are decorative — the shell must never fail because of them
     }

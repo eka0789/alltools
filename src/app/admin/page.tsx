@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Clock,
   Flag,
+  FolderKanban,
   HeartPulse,
   Inbox,
   Mail,
@@ -46,6 +47,9 @@ import {
 import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { trendingQueries, noResultQueries } from "@/lib/search-analytics";
 import { formatIdr, getProduct } from "@/lib/products";
+import { getAdminProjectOrderDashboardSummary } from "@/lib/project-orders/service";
+import { formatRupiah } from "@/lib/project-orders/validation";
+import { OrderStatusBadge } from "@/components/project-orders/status-badge";
 
 export const metadata: Metadata = {
   title: "Admin",
@@ -165,6 +169,7 @@ export default async function AdminPage({
 
   const canBilling = roleCan(identity.role, "billing");
   const canCatalog = roleCan(identity.role, "catalog");
+  const canProjects = roleCan(identity.role, "projects");
   const catalog = getCatalog();
   const needsReview = await needsReviewCount();
 
@@ -190,6 +195,11 @@ export default async function AdminPage({
   let confirmedSubscriberCount = 0;
   let allCoupons: Coupon[] = [];
   let couponStats: { code: string; uses: number; revenue: number }[] = [];
+  let projectOrderSummary: Awaited<ReturnType<typeof getAdminProjectOrderDashboardSummary>> = {
+    total: 0,
+    pendingReview: 0,
+    recent: [],
+  };
 
   if (db) {
     try {
@@ -301,9 +311,20 @@ export default async function AdminPage({
         // newsletter table may not exist yet
       }
     }
+
+    if (canProjects) {
+      try {
+        projectOrderSummary = await getAdminProjectOrderDashboardSummary(identity, 5);
+      } catch {
+        // project order tables may not exist yet — degrade cleanly
+      }
+    }
   }
 
   const couponStatByCode = new Map(couponStats.map((stat) => [stat.code, stat]));
+  const quickActions = canProjects
+    ? [{ href: "/admin/project-orders", label: "Project Orders", icon: FolderKanban }, ...QUICK_ACTIONS]
+    : QUICK_ACTIONS;
 
   return (
     <div className="py-2">
@@ -318,6 +339,11 @@ export default async function AdminPage({
           <Link href="/admin/tools/new" className="btn-primary">
             <Plus className="h-4 w-4" /> Add tool
           </Link>
+          {canProjects && (
+            <Link href="/admin/project-orders" className="btn-secondary">
+              <FolderKanban className="h-4 w-4" /> Project Orders
+            </Link>
+          )}
           <Link href="/admin/link-health" className="btn-secondary">
             <HeartPulse className="h-4 w-4" /> Link health
           </Link>
@@ -441,8 +467,72 @@ export default async function AdminPage({
         </div>
       )}
 
+      {canProjects && (
+        <div className="mt-6 grid gap-4 lg:grid-cols-3">
+          <StatCard
+            icon={<FolderKanban className="h-4 w-4" />}
+            label="Project Orders"
+            value={projectOrderSummary.pendingReview}
+            valueClassName={projectOrderSummary.pendingReview > 0 ? "text-accent" : ""}
+            href="/admin/project-orders"
+            hint={
+              identity.role === "developer"
+                ? `${projectOrderSummary.total} proyek ditugaskan kepada Anda →`
+                : `${projectOrderSummary.total} total pengajuan proyek →`
+            }
+          />
+          <div className="card p-5 lg:col-span-2">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-semibold">Recent Project Orders</h2>
+              <Link
+                href="/admin/project-orders"
+                className="text-xs font-medium text-accent hover:underline"
+              >
+                Kelola semua →
+              </Link>
+            </div>
+            {projectOrderSummary.recent.length === 0 ? (
+              <p className="mt-3 text-xs text-muted-foreground">
+                {identity.role === "developer"
+                  ? "Belum ada proyek yang ditugaskan kepada Anda."
+                  : "Belum ada pengajuan proyek."}
+              </p>
+            ) : (
+              <ul className="mt-3 divide-y divide-border text-sm">
+                {projectOrderSummary.recent.map((o) => (
+                  <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                    <div className="min-w-0">
+                      <Link
+                        href={`/admin/project-orders/${o.id}`}
+                        className="flex items-center gap-2 font-medium hover:text-accent hover:underline"
+                      >
+                        <span className="font-mono text-xs text-accent">#{o.orderNumber}</span>
+                        <span className="truncate">{o.projectName}</span>
+                      </Link>
+                      <p className="text-xs text-muted-foreground">
+                        {o.contactName} · {formatDate(o.createdAt)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 text-right">
+                      <span className="font-mono text-xs font-medium">
+                        {o.approvedBudgetIdr !== null
+                          ? formatRupiah(o.approvedBudgetIdr)
+                          : o.isBudgetFlexible || o.initialBudgetIdr === null
+                            ? "Fleksibel"
+                            : formatRupiah(o.initialBudgetIdr)}
+                      </span>
+                      <OrderStatusBadge status={o.status} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {QUICK_ACTIONS.map(({ href, label, icon: Icon }) => (
+        {quickActions.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}

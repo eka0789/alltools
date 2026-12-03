@@ -1,14 +1,17 @@
 import { NextRequest } from "next/server";
-import { desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { db, DB_ACTIVE } from "@/db/client";
+import { ensureProjectOrderSchema } from "@/db/ensure-project-order-schema";
 import { getAdminIdentity, roleCan } from "@/lib/admin";
 import {
   adminAudit,
   aiUsage,
   coupons,
+  developerAssignments,
   entitlements,
   feedback,
   orders,
+  projectOrders,
   searchQueries,
   subscribers,
   teamMembers,
@@ -25,6 +28,7 @@ export const dynamic = "force-dynamic";
 const EXPORTS = new Set([
   "tools",
   "orders",
+  "project_orders",
   "subscribers",
   "coupons",
   "feedback",
@@ -37,6 +41,30 @@ const EXPORTS = new Set([
 
 const OWNER_ONLY = new Set(["orders", "users", "user", "audit", "coupons"]);
 const CATALOG_ONLY = new Set(["tools", "subscribers", "searches", "clicks"]);
+const PROJECTS_ONLY = new Set(["project_orders"]);
+
+const PROJECT_ORDER_CSV_HEADERS = [
+  "order_number",
+  "project_name",
+  "service_category",
+  "service_subcategory",
+  "status",
+  "payment_status",
+  "priority",
+  "contact_name",
+  "contact_email",
+  "contact_whatsapp",
+  "company_name",
+  "initial_budget_idr",
+  "is_budget_flexible",
+  "approved_budget_idr",
+  "deadline_preset",
+  "deadline_date",
+  "confirmed_deadline_date",
+  "assigned_developers",
+  "created_at",
+  "updated_at",
+];
 
 // GET /admin/export?type=tools — CSV download for operators. Bounded rows so
 // a large table can't tie up a serverless/PM2 request; the dataset is small
@@ -51,6 +79,9 @@ export async function GET(req: NextRequest) {
     return new Response("Forbidden", { status: 403 });
   }
   if (CATALOG_ONLY.has(type) && !roleCan(identity.role, "catalog")) {
+    return new Response("Forbidden", { status: 403 });
+  }
+  if (PROJECTS_ONLY.has(type) && !roleCan(identity.role, "projects")) {
     return new Response("Forbidden", { status: 403 });
   }
 
@@ -148,6 +179,79 @@ export async function GET(req: NextRequest) {
         "Cache-Control": "no-store",
       },
     });
+  }
+
+  if (type === "project_orders") {
+    await ensureProjectOrderSchema();
+    const conditions = [isNull(projectOrders.deletedAt)];
+    if (identity.role === "developer") {
+      const assigned = await db
+        .select({ orderId: developerAssignments.orderId })
+        .from(developerAssignments)
+        .where(
+          and(
+            eq(developerAssignments.active, true),
+            sql`lower(${developerAssignments.developerName}) = lower(${identity.name})`,
+          ),
+        );
+      const ids = assigned.map((a) => a.orderId);
+      if (ids.length === 0) {
+        return csvResponse(`project-orders-${stamp}.csv`, toCsv(PROJECT_ORDER_CSV_HEADERS, []));
+      }
+      conditions.push(inArray(projectOrders.id, ids));
+    }
+
+    const [rows, activeAssignments] = await Promise.all([
+      db
+        .select()
+        .from(projectOrders)
+        .where(and(...conditions))
+        .orderBy(desc(projectOrders.createdAt))
+        .limit(5000),
+      db
+        .select({
+          orderId: developerAssignments.orderId,
+          developerName: developerAssignments.developerName,
+        })
+        .from(developerAssignments)
+        .where(eq(developerAssignments.active, true)),
+    ]);
+
+    const devMap = new Map<string, string[]>();
+    for (const a of activeAssignments) {
+      const list = devMap.get(a.orderId) ?? [];
+      list.push(a.developerName);
+      devMap.set(a.orderId, list);
+    }
+
+    return csvResponse(
+      `project-orders-${stamp}.csv`,
+      toCsv(
+        PROJECT_ORDER_CSV_HEADERS,
+        rows.map((o) => [
+          o.orderNumber,
+          o.projectName,
+          o.serviceCategory,
+          o.serviceSubcategory,
+          o.status,
+          o.paymentStatus,
+          o.priority,
+          o.contactName,
+          o.contactEmail,
+          o.contactWhatsapp,
+          o.companyName,
+          o.initialBudgetIdr ?? "",
+          o.isBudgetFlexible ? "yes" : "no",
+          o.approvedBudgetIdr ?? "",
+          o.deadlinePreset,
+          iso(o.deadlineDate),
+          iso(o.confirmedDeadlineDate),
+          (devMap.get(o.id) ?? []).join("|"),
+          iso(o.createdAt),
+          iso(o.updatedAt),
+        ]),
+      ),
+    );
   }
 
   if (type === "orders") {

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Search, X } from "lucide-react";
 
 interface ResultItem {
-  id: number;
+  id: number | string;
   title: string;
   subtitle?: string;
   href: string;
@@ -15,6 +15,7 @@ interface Results {
   tools: ResultItem[];
   submissions: ResultItem[];
   orders: ResultItem[];
+  projectOrders?: ResultItem[];
   users: ResultItem[];
 }
 
@@ -65,6 +66,7 @@ export function AdminSearch() {
   const totalResults =
     (results?.tools.length ?? 0) +
     (results?.submissions.length ?? 0) +
+    (results?.projectOrders?.length ?? 0) +
     (results?.orders.length ?? 0) +
     (results?.users.length ?? 0);
 
@@ -96,7 +98,7 @@ export function AdminSearch() {
                 autoFocus
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Cari tools, submissions, orders, users…"
+                placeholder="Cari tools, submissions, project orders, orders, users…"
                 className="w-full bg-transparent text-sm outline-none"
               />
               <button type="button" onClick={() => setOpen(false)} aria-label="Tutup">
@@ -109,6 +111,7 @@ export function AdminSearch() {
                 <>
                   <Group title="Tools" items={results.tools} onPick={() => setOpen(false)} />
                   <Group title="Submissions" items={results.submissions} onPick={() => setOpen(false)} />
+                  <Group title="Project Orders" items={results.projectOrders ?? []} onPick={() => setOpen(false)} />
                   <Group title="Orders" items={results.orders} onPick={() => setOpen(false)} />
                   <Group title="Users" items={results.users} onPick={() => setOpen(false)} />
                   {totalResults === 0 && (
