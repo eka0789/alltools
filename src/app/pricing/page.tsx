@@ -247,8 +247,8 @@ export default async function PricingPage() {
               <Feature>Logo, screenshot & install command</Feature>
             </ul>
             <div className="mt-6">
-              <Link href="/submit" className="btn-secondary block w-full text-center">
-                Submit tool Anda
+              <Link href="/sponsors/apply?plan=verified" className="btn-secondary block w-full text-center">
+                Ajukan Verified Listing
               </Link>
             </div>
           </div>
@@ -271,7 +271,7 @@ export default async function PricingPage() {
               <Feature>Jeda/batal kapan pun</Feature>
             </ul>
             <div className="mt-6">
-              <Link href="/submit" className="btn-primary block w-full text-center">
+              <Link href="/sponsors/apply?plan=featured" className="btn-primary block w-full text-center">
                 Klaim slot
                 <ArrowRight className="inline h-3.5 w-3.5" />
               </Link>
@@ -293,8 +293,8 @@ export default async function PricingPage() {
               <Feature>Maks 1 sponsor per kategori</Feature>
             </ul>
             <div className="mt-6">
-              <Link href="/submit" className="btn-secondary block w-full text-center">
-                Hubungi kami
+              <Link href="/sponsors/apply?plan=category" className="btn-secondary block w-full text-center">
+                Ajukan Category Sponsor
               </Link>
             </div>
           </div>

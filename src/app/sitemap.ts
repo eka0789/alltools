@@ -5,6 +5,7 @@ import { getAllCollections, getAllGlossaryTerms } from "@/lib/managed-content";
 import { getSeoLandingPages } from "@/lib/programmatic-seo";
 import { getTopComparePairs } from "@/lib/compare-seo";
 import { TEMPLATES } from "@/data/templates";
+import { GUIDES } from "@/data/guides";
 
 // Revalidate hourly instead of force-dynamic per request: keeps lastModified
 // honest for search engines and avoids treating every crawler hit as fresh.
@@ -49,6 +50,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/generators/boilerplate`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.7 },
     { url: `${base}/generators/api-docs`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.7 },
     { url: `${base}/generators/deployment`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${base}/generators/json-to-schema`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${base}/generators/erd`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${base}/generators/regex`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${base}/generators/cron`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${base}/generators/devtools`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${base}/order`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${base}/portfolio`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${base}/guides`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.75 },
+    { url: `${base}/affiliates`, lastModified: catalogDate, changeFrequency: "monthly", priority: 0.5 },
+    ...GUIDES.map((g) => ({
+      url: `${base}/guides/${g.slug}`,
+      lastModified: catalogDate,
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
     { url: `${base}/ai-review`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.8 },
     { url: `${base}/templates`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.8 },
     { url: `${base}/developers`, lastModified: catalogDate, changeFrequency: "monthly", priority: 0.6 },

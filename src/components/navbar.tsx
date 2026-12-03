@@ -6,26 +6,31 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, FolderKanban, Heart, Plus, Search, Sparkles, UserRound } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
+import { LanguageToggle } from "./language-toggle";
 import { CommandPalette } from "./command-palette";
 import { NotificationBell } from "./project-orders/notification-bell";
 import { useFavorites } from "@/lib/client-store";
+import { useLanguage } from "@/lib/i18n";
 
 const PRIMARY_LINKS = [
-  { href: "/categories", label: "Categories" },
-  { href: "/templates", label: "Templates" },
-  { href: "/generators", label: "Generators" },
-  { href: "/ai-review", label: "AI Review" },
-  { href: "/order", label: "Order Proyek" },
-  { href: "/pricing", label: "Pricing", proBadge: true },
+  { href: "/categories", labelKey: "nav.categories" },
+  { href: "/templates", labelKey: "nav.templates" },
+  { href: "/generators", labelKey: "nav.generators" },
+  { href: "/ai-review", labelKey: "nav.ai_review" },
+  { href: "/order", labelKey: "nav.order" },
+  { href: "/pricing", labelKey: "nav.pricing", proBadge: true },
 ];
 
 const MORE_LINKS = [
-  { href: "/collections", label: "Collections", desc: "Curated starter packs" },
-  { href: "/stacks", label: "Stack Explorer", desc: "Toolbox by tech stack" },
-  { href: "/glossary", label: "Glossary", desc: "Developer terms explained" },
-  { href: "/whats-new", label: "What's New", desc: "Newest catalog additions" },
-  { href: "/developers", label: "API & MCP", desc: "JSON API & IDE integration" },
-  { href: "/about", label: "About", desc: "About & data policy" },
+  { href: "/guides", labelKey: "more.guides", descKey: "more.guides_desc" },
+  { href: "/portfolio", labelKey: "more.portfolio", descKey: "more.portfolio_desc" },
+  { href: "/collections", labelKey: "more.collections", descKey: "more.collections_desc" },
+  { href: "/stacks", labelKey: "more.stacks", descKey: "more.stacks_desc" },
+  { href: "/glossary", labelKey: "more.glossary", descKey: "more.glossary_desc" },
+  { href: "/affiliates", labelKey: "more.affiliates", descKey: "more.affiliates_desc" },
+  { href: "/whats-new", labelKey: "more.whats_new", descKey: "more.whats_new_desc" },
+  { href: "/developers", labelKey: "more.developers", descKey: "more.developers_desc" },
+  { href: "/about", labelKey: "more.about", descKey: "more.about_desc" },
 ];
 
 function Wordmark() {
@@ -48,6 +53,7 @@ function Wordmark() {
 
 export function Navbar() {
   const pathname = usePathname();
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
@@ -101,7 +107,7 @@ export function Navbar() {
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   }`}
                 >
-                  {l.label}
+                  {t(l.labelKey)}
                   {l.proBadge && (
                     <span className="rounded-full bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold text-accent">
                       Pro
@@ -121,7 +127,7 @@ export function Navbar() {
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
-                Explore
+                {t("nav.explore")}
                 <ChevronDown className={`h-3.5 w-3.5 transition-transform ${moreOpen ? "rotate-180" : ""}`} />
               </button>
               {moreOpen && (
@@ -135,8 +141,8 @@ export function Navbar() {
                         isActive(m.href) ? "bg-accent-soft text-accent" : "hover:bg-muted"
                       }`}
                     >
-                      <span className="block text-sm font-medium">{m.label}</span>
-                      <span className="block text-xs text-muted-foreground">{m.desc}</span>
+                      <span className="block text-sm font-medium">{t(m.labelKey)}</span>
+                      <span className="block text-xs text-muted-foreground">{t(m.descKey)}</span>
                     </Link>
                   ))}
                 </div>
@@ -152,7 +158,7 @@ export function Navbar() {
               className="inline-flex h-8 items-center gap-2 rounded-lg border border-border px-2.5 text-xs text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
             >
               <Search className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline lg:hidden xl:inline">Search…</span>
+              <span className="hidden sm:inline lg:hidden xl:inline">{t("nav.search")}</span>
               <kbd className="hidden rounded border border-border bg-muted px-1 font-mono text-[10px] md:inline lg:hidden xl:inline">
                 ⌘K
               </kbd>
@@ -196,13 +202,14 @@ export function Navbar() {
             >
               <UserRound className="h-3.5 w-3.5" />
             </Link>
+            <LanguageToggle />
             <ThemeToggle />
             <Link
               href="/submit"
               className="btn-primary hidden h-8 shrink-0 whitespace-nowrap !px-3 !py-0 !text-xs lg:inline-flex"
             >
               <Plus className="h-3.5 w-3.5" />
-              Submit Tool
+              {t("nav.submit")}
             </Link>
             <button
               type="button"
@@ -231,7 +238,7 @@ export function Navbar() {
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   }`}
                 >
-                  <span>{l.label}</span>
+                  <span>{t(l.labelKey)}</span>
                   {l.proBadge && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold text-accent">
                       <Sparkles className="h-2.5 w-2.5" /> Pro
@@ -251,7 +258,7 @@ export function Navbar() {
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   }`}
                 >
-                  {l.label}
+                  {t(l.labelKey)}
                 </Link>
               ))}
               <div className="my-1 border-t border-border" />

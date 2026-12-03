@@ -1,10 +1,12 @@
 import { NextRequest } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db/client";
-import { orders } from "@/db/schema";
+import { ensureProjectOrderSchema } from "@/db/ensure-project-order-schema";
+import { orders, projectOrderPayments } from "@/db/schema";
 import { dokuConfig, verifyDokuSignature, fetchDokuOrderStatus } from "@/lib/doku";
 import { getProduct } from "@/lib/products";
 import { finalizeOrderIfPaid } from "@/lib/entitlements";
+import { finalizeProjectPaymentIfPaid } from "@/lib/project-orders/payments";
 import { logOrderEvent } from "@/lib/order-events";
 import { notifyAdmin } from "@/lib/notifications";
 
@@ -35,7 +37,90 @@ export async function POST(req: NextRequest) {
 
   const rows = await db.select().from(orders).where(eq(orders.invoiceNo, invoice)).limit(1);
   const order = rows[0];
-  if (!order) return Response.json({ ok: true }); // jangan bocorkan keberadaan
+
+  // Fallback check for Project Order invoices (AKP-...)
+  if (!order) {
+    await ensureProjectOrderSchema();
+    const pRows = await db
+      .select()
+      .from(projectOrderPayments)
+      .where(eq(projectOrderPayments.invoiceNo, invoice))
+      .limit(1);
+    const projectPayment = pRows[0];
+    if (!projectPayment) return Response.json({ ok: true });
+    if (projectPayment.status === "paid") return Response.json({ ok: true, alreadyPaid: true });
+
+    if (body.order?.amount !== undefined) {
+      const reportedAmount = Number(body.order.amount);
+      if (!Number.isFinite(reportedAmount) || reportedAmount !== projectPayment.amountIdr) {
+        console.warn("[doku] project payment amount mismatch", {
+          invoice,
+          expected: projectPayment.amountIdr,
+          got: body.order.amount,
+        });
+        return Response.json({ ok: true, ignored: true });
+      }
+    }
+
+    const config = dokuConfig();
+    let trusted = false;
+    let statusApiResult: "PAID" | "PENDING" | "EXPIRED" | "FAILED" | "UNKNOWN" | null = null;
+    if (config) {
+      const verified = verifyDokuSignature(
+        config,
+        {
+          "client-id": req.headers.get("client-id") ?? undefined,
+          "request-id": req.headers.get("request-id") ?? undefined,
+          "request-timestamp": req.headers.get("request-timestamp") ?? undefined,
+          "request-date": req.headers.get("request-date") ?? undefined,
+          signature: req.headers.get("signature") ?? undefined,
+          "x-signature": req.headers.get("x-signature") ?? undefined,
+        },
+        req.nextUrl.pathname,
+        raw,
+      );
+      if (verified) {
+        trusted = true;
+      } else {
+        const status = await fetchDokuOrderStatus(config, invoice, projectPayment.amountIdr);
+        statusApiResult = status.status;
+        if (status.status === "PAID" || status.status === "FAILED" || status.status === "EXPIRED") {
+          trusted = true;
+        }
+      }
+    }
+    if (!trusted) return Response.json({ ok: true, ignored: true });
+
+    const reportedStatus = (body.transaction?.status ?? "").toUpperCase();
+    const paidStatuses = new Set(["SUCCESS", "PAID", "COMPLETED", "FINISH"]);
+    const failedStatuses = new Set(["FAILED", "DENIED", "CANCELED", "CANCELLED"]);
+    const expiredStatuses = new Set(["EXPIRED", "ORDER_EXPIRED"]);
+
+    const isPaid =
+      statusApiResult === "PAID" || (statusApiResult === null && paidStatuses.has(reportedStatus));
+    if (isPaid) {
+      await finalizeProjectPaymentIfPaid(projectPayment, raw);
+      return Response.json({ ok: true });
+    }
+    const isExpired =
+      statusApiResult === "EXPIRED" || (statusApiResult === null && expiredStatuses.has(reportedStatus));
+    const isFailed =
+      statusApiResult === "FAILED" || (statusApiResult === null && failedStatuses.has(reportedStatus));
+    if (isExpired || isFailed) {
+      const nextStatus = isExpired ? "expired" : "failed";
+      await db
+        .update(projectOrderPayments)
+        .set({ status: nextStatus, providerPayload: raw, updatedAt: Date.now() })
+        .where(
+          and(
+            eq(projectOrderPayments.id, projectPayment.id),
+            eq(projectOrderPayments.status, "pending"),
+          ),
+        );
+      return Response.json({ ok: true, status: nextStatus });
+    }
+    return Response.json({ ok: true, ignored: true });
+  }
 
   if (order.status === "paid") return Response.json({ ok: true, alreadyPaid: true });
 

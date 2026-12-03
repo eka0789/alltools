@@ -10,7 +10,7 @@
  *
  * Everything else (API routes, sitemaps, feeds) bypasses the SW entirely.
  */
-const VERSION = "aktifkoding-v2";
+const VERSION = "aktifkoding-v3";
 const PAGE_CACHE = `${VERSION}-pages`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const OFFLINE_HTML = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline — AktifKoding</title><style>body{font-family:system-ui,sans-serif;background:#0a0a0c;color:#fafafa;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center;padding:1rem}main{max-width:24rem}h1{font-size:1.25rem}p{color:#a1a1aa;font-size:.875rem;line-height:1.6}button{margin-top:1rem;background:#4f46e5;color:#fff;border:0;border-radius:.5rem;padding:.5rem 1rem;font-size:.875rem;cursor:pointer}</style></head><body><main><h1>You're offline</h1><p>AktifKoding needs a connection to search the live catalog. Your saved shortlist is stored in this browser and will still be here when you reconnect.</p><button onclick="location.reload()">Try again</button></main></body></html>`;
@@ -91,4 +91,49 @@ self.addEventListener("fetch", (event) => {
       })(),
     );
   }
+});
+
+self.addEventListener("push", (event) => {
+  let payload = {
+    title: "AktifKoding",
+    body: "Ada pembaruan baru di proyek Anda.",
+    link: "/dashboard",
+  };
+  try {
+    if (event.data) {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === "object") {
+        payload = { ...payload, ...parsed };
+      }
+    }
+  } catch {
+    if (event.data) {
+      payload.body = event.data.text();
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      data: { link: payload.link || "/dashboard" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.link) || "/dashboard";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ("focus" in client) {
+          client.navigate(target);
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(target);
+    }),
+  );
 });

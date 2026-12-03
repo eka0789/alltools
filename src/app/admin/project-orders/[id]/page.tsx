@@ -16,6 +16,8 @@ import {
   getDeadlinePresetLabel,
   getServiceCategory,
 } from "@/lib/project-orders/constants";
+import { getMilestoneSummary } from "@/lib/project-orders/milestones";
+import { getProjectOrderPaymentSummary } from "@/lib/project-orders/payments";
 import { getProjectOrderDetail } from "@/lib/project-orders/service";
 import { formatRupiah } from "@/lib/project-orders/validation";
 import {
@@ -23,6 +25,8 @@ import {
   StatusHistoryList,
 } from "@/components/project-orders/activity-timeline";
 import { AdminOrderWorkspace } from "@/components/project-orders/admin-order-workspace";
+import { MilestoneTracker } from "@/components/project-orders/milestone-tracker";
+import { PaymentPanel } from "@/components/project-orders/payment-panel";
 import { QuotationPanel } from "@/components/project-orders/quotation-panel";
 import {
   OrderProgressIndicator,
@@ -67,6 +71,12 @@ export default async function AdminProjectOrderDetailPage({
 
   const staffOptions = listConfiguredStaff();
   const categoryDef = getServiceCategory(order.serviceCategory);
+  const approvedQuotation = quotations.find((q) => q.status === "approved") ?? null;
+  const targetBudget = order.approvedBudgetIdr ?? approvedQuotation?.totalAmountIdr ?? null;
+  const [paymentSummary, milestoneSummary] = await Promise.all([
+    getProjectOrderPaymentSummary(order.id, targetBudget),
+    getMilestoneSummary(order.id),
+  ]);
 
   return (
     <div className="space-y-6 py-2">
@@ -314,6 +324,27 @@ export default async function AdminProjectOrderDetailPage({
         isBudgetFlexible={order.isBudgetFlexible}
         quotations={quotations}
         isCustomer={false}
+      />
+
+      {/* Payments Summary */}
+      <PaymentPanel
+        orderId={order.id}
+        approvedBudgetIdr={paymentSummary.approvedBudgetIdr}
+        totalPaidIdr={paymentSummary.totalPaidIdr}
+        remainingIdr={paymentSummary.remainingIdr}
+        suggestedDpIdr={paymentSummary.suggestedDpIdr}
+        payments={paymentSummary.payments}
+        isCustomer={false}
+      />
+
+      {/* Milestones & Revision Quota */}
+      <MilestoneTracker
+        orderId={order.id}
+        milestones={milestoneSummary.milestones}
+        revisionsUsed={milestoneSummary.revisionsUsed}
+        revisionLimit={milestoneSummary.revisionLimit}
+        isCustomer={false}
+        canManage={access.canManage}
       />
 
       {/* Interactive Admin/Developer Workspace (Chat, Status, Assign, Notes, Quotation Builder) */}

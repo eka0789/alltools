@@ -1,15 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FileCode2, FileCog, Rocket, Wrench } from "lucide-react";
+import {
+  Braces,
+  Clock,
+  Database,
+  FileCode2,
+  FileCog,
+  KeyRound,
+  Regex,
+  Rocket,
+  Wrench,
+} from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Generators",
+  title: "Generators & Developer Micro-Tools",
   description:
-    "Generator boilerplate proyek, pembuat dokumentasi API, dan generator konfigurasi deployment — gratis dipakai langsung di browser.",
+    "Generator boilerplate proyek, pembuat dokumentasi API, konfigurasi deployment, JSON to Zod/TypeScript, visual ERD, regex tester, dan cron builder — gratis di browser.",
   alternates: { canonical: "/generators" },
 };
 
-const TOOLS = [
+const PROJECT_GENERATORS = [
   {
     href: "/generators/boilerplate",
     icon: Rocket,
@@ -30,30 +40,85 @@ const TOOLS = [
   },
 ];
 
+const MICRO_TOOLS = [
+  {
+    href: "/generators/json-to-schema",
+    icon: Braces,
+    title: "JSON → TS / Zod / Drizzle",
+    desc: "Ubah payload JSON API menjadi interface TypeScript, schema Zod, atau definisi tabel Drizzle ORM secara instan.",
+  },
+  {
+    href: "/generators/erd",
+    icon: Database,
+    title: "Visual ERD & Schema Builder",
+    desc: "Susun tabel, kolom, dan foreign key lalu ekspor ke SQL PostgreSQL, SQLite, Drizzle ORM, atau Prisma.",
+  },
+  {
+    href: "/generators/regex",
+    icon: Regex,
+    title: "Regex Tester & Explainer",
+    desc: "Uji pola RegEx lengkap dengan capture group, preset validasi Indonesia, dan penjelasan token per bagian.",
+  },
+  {
+    href: "/generators/cron",
+    icon: Clock,
+    title: "Cron Expression Builder",
+    desc: "Validasi jadwal cron 5-field dengan penjelasan bahasa Indonesia dan preview 6 jadwal eksekusi berikutnya.",
+  },
+  {
+    href: "/generators/devtools",
+    icon: KeyRound,
+    title: "Quick DevTools Suite",
+    desc: "JWT Decoder aman tanpa kirim ke server, .env validator, SQL formatter, Base64/URL encoder, dan UUID v4.",
+  },
+];
+
 export default function GeneratorsPage() {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10">
+    <div className="mx-auto max-w-5xl px-4 py-10">
       <header className="max-w-2xl">
         <p className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
           <Wrench className="h-3 w-3 text-accent" />
           Gratis — jalan sepenuhnya di browser Anda
         </p>
-        <h1 className="mt-4 text-3xl font-bold tracking-tight">Generator</h1>
+        <h1 className="mt-4 text-3xl font-bold tracking-tight">Generator &amp; Micro-Tools</h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          Kode Anda tidak pernah dikirim ke server: seluruh konfigurasi dan file
+          Kode Anda tidak pernah dikirim ke server: seluruh konfigurasi, schema, dan utilitas
           dihasilkan lokal di browser, tinggal unduh atau salin.
         </p>
       </header>
-      <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        {TOOLS.map((t) => (
-          <Link key={t.href} href={t.href} className="card flex flex-col p-6 transition-colors hover:border-accent/40">
-            <t.icon className="h-6 w-6 text-accent" />
-            <h2 className="mt-3 text-sm font-semibold">{t.title}</h2>
-            <p className="mt-2 flex-1 text-xs leading-relaxed text-muted-foreground">{t.desc}</p>
-            <span className="mt-4 text-sm text-accent">Buka →</span>
-          </Link>
-        ))}
-      </div>
+
+      <section className="mt-8">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+          Generator Proyek &amp; Infrastruktur
+        </h2>
+        <div className="mt-3 grid gap-4 sm:grid-cols-3">
+          {PROJECT_GENERATORS.map((t) => (
+            <Link key={t.href} href={t.href} className="card flex flex-col p-6 transition-colors hover:border-accent/40">
+              <t.icon className="h-6 w-6 text-accent" />
+              <h3 className="mt-3 text-sm font-semibold">{t.title}</h3>
+              <p className="mt-2 flex-1 text-xs leading-relaxed text-muted-foreground">{t.desc}</p>
+              <span className="mt-4 text-sm text-accent">Buka →</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+          Utilitas Harian Developer (100% Client-Side)
+        </h2>
+        <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {MICRO_TOOLS.map((t) => (
+            <Link key={t.href} href={t.href} className="card flex flex-col p-6 transition-colors hover:border-accent/40">
+              <t.icon className="h-6 w-6 text-accent" />
+              <h3 className="mt-3 text-sm font-semibold">{t.title}</h3>
+              <p className="mt-2 flex-1 text-xs leading-relaxed text-muted-foreground">{t.desc}</p>
+              <span className="mt-4 text-sm text-accent">Buka →</span>
+            </Link>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

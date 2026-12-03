@@ -10,6 +10,8 @@ import { CompareTray } from "@/components/compare-tray";
 import { ServiceWorkerRegistration } from "@/components/sw-register";
 import { AccountSync } from "@/components/account-sync";
 import { Analytics } from "@/components/analytics";
+import { ReferralTracker } from "@/components/referral-tracker";
+import { LanguageProvider } from "@/lib/i18n";
 
 const fontSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -89,19 +91,22 @@ export default function RootLayout({
         <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0c" />
       </head>
       <body className="min-h-screen flex flex-col">
-        <AnnouncementBanner />
-        <HideOnAdmin>
-          <Navbar />
-        </HideOnAdmin>
-        <main className="flex-1">{children}</main>
-        <HideOnAdmin>
-          <Footer />
-          <CompareTray />
-          <ChatWidget />
-          <AccountSync />
-        </HideOnAdmin>
-        <ServiceWorkerRegistration />
-        <Analytics />
+        <LanguageProvider>
+          <AnnouncementBanner />
+          <HideOnAdmin>
+            <Navbar />
+          </HideOnAdmin>
+          <main className="flex-1">{children}</main>
+          <HideOnAdmin>
+            <Footer />
+            <CompareTray />
+            <ChatWidget />
+            <AccountSync />
+            <ReferralTracker />
+          </HideOnAdmin>
+          <ServiceWorkerRegistration />
+          <Analytics />
+        </LanguageProvider>
       </body>
     </html>
   );

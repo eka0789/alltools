@@ -32,6 +32,7 @@ import { TrackedOutboundLink } from "@/components/tracked-outbound-link";
 import { CopyButton } from "@/components/copy-button";
 import { RecentlyViewedStrip, RecentlyViewedTracker } from "@/components/recently-viewed";
 import { TrackView } from "@/components/track-view";
+import { ToolCommunity } from "@/components/tool-community";
 import { getToolBySlug, getCatalog } from "@/lib/data";
 import { lookupRedirect } from "@/lib/redirects";
 import { PLATFORM_LABEL, type Platform } from "@/data/types";
@@ -368,6 +369,9 @@ export default async function ToolPage({ params }: Props) {
               </div>
             </section>
           )}
+
+          {/* Community Upvotes & Developer Reviews */}
+          <ToolCommunity slug={tool.slug} toolName={tool.name} />
         </div>
 
         {/* Meta sidebar */}

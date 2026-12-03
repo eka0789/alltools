@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Braces, Bot, Rss } from "lucide-react";
+import { Braces, Bot, Rss, Terminal } from "lucide-react";
 import { siteUrl } from "@/lib/email";
 import { ApiPlayground } from "./playground";
 
@@ -115,6 +115,32 @@ export default function DevelopersPage() {
             <code className="font-mono">list_categories</code>,{" "}
             <code className="font-mono">lookup_term</code>.
           </p>
+        </div>
+      </section>
+
+      <section className="mt-12">
+        <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+          <Terminal className="h-5 w-5 text-accent" />
+          AktifKoding CLI &amp; API Key
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          Cari tools langsung dari terminal atau jalankan AI Code Review untuk file lokal dan{" "}
+          <code>git diff</code>. Buat API Key di{" "}
+          <Link href="/account" className="text-accent hover:underline">
+            halaman Akun
+          </Link>{" "}
+          untuk memakai kuota Pro &amp; menyimpan riwayat ke cloud.
+        </p>
+        <div className="card mt-4 p-5">
+          <pre className="overflow-x-auto rounded-lg border border-border bg-muted p-3 text-xs">
+            <code>{[
+              `# Cari tools di katalog`,
+              `npx aktifkoding search "drizzle orm"`,
+              ``,
+              `# Review git diff lokal dengan API Key Anda`,
+              `AKTIFKODING_URL=${origin} AKTIFKODING_API_KEY=ak_live_... npx aktifkoding review --diff`,
+            ].join("\n")}</code>
+          </pre>
         </div>
       </section>
 

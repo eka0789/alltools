@@ -15,6 +15,7 @@ import { emailShell, escapeHtml, sendEmail, siteUrl } from "@/lib/email";
 import { consumeCouponUsage } from "@/lib/coupons";
 import { logOrderEvent } from "@/lib/order-events";
 import { notifyAdmin } from "@/lib/notifications";
+import { recordReferralConversionOnPaid } from "@/lib/affiliates";
 
 // ── Entitlement: apa yang boleh diakses seorang pengguna ─────────────────
 // Entitlement "materialized": saat order dibayar, satu baris per user dibuat
@@ -86,6 +87,7 @@ export async function finalizeOrderIfPaid(
   if (order.couponCode) {
     void consumeCouponUsage(order.couponCode).catch(() => undefined);
   }
+  void recordReferralConversionOnPaid(order).catch(() => undefined);
   await logOrderEvent(order.id, "paid", `Paid ${order.amount} IDR via ${order.provider}`);
   await notifyAdmin({
     type: "order_paid",

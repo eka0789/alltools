@@ -58,6 +58,13 @@ export function Footer() {
               <li><Link href="/generators/boilerplate" className="text-muted-foreground hover:text-foreground">Boilerplate Generator</Link></li>
               <li><Link href="/generators/api-docs" className="text-muted-foreground hover:text-foreground">API Docs Builder</Link></li>
               <li><Link href="/generators/deployment" className="text-muted-foreground hover:text-foreground">Deployment Config Generator</Link></li>
+              <li><Link href="/generators/json-to-schema" className="text-muted-foreground hover:text-foreground">JSON → TS / Zod / Drizzle</Link></li>
+              <li><Link href="/generators/erd" className="text-muted-foreground hover:text-foreground">Visual ERD Builder</Link></li>
+              <li><Link href="/generators/regex" className="text-muted-foreground hover:text-foreground">Regex Tester</Link></li>
+              <li><Link href="/generators/cron" className="text-muted-foreground hover:text-foreground">Cron Builder</Link></li>
+              <li><Link href="/generators/devtools" className="text-muted-foreground hover:text-foreground">Quick DevTools (JWT/.env)</Link></li>
+              <li><Link href="/guides" className="text-muted-foreground hover:text-foreground">Technical Guides</Link></li>
+              <li><Link href="/portfolio" className="text-muted-foreground hover:text-foreground">Portfolio &amp; Case Studies</Link></li>
               <li><Link href="/ai-review" className="text-muted-foreground hover:text-foreground">AI Code Review</Link></li>
               <li><Link href="/ai-chat" className="text-muted-foreground hover:text-foreground">DevDict AI Chat</Link></li>
               <li><Link href="/glossary" className="text-muted-foreground hover:text-foreground">Developer Glossary</Link></li>
@@ -76,6 +83,9 @@ export function Footer() {
             </h3>
             <ul className="mt-3 space-y-2 text-sm">
               <li><Link href="/pricing" className="text-muted-foreground hover:text-foreground">Pricing &amp; Sponsors</Link></li>
+              <li><Link href="/affiliates" className="text-muted-foreground hover:text-foreground">Program Affiliate (20%)</Link></li>
+              <li><Link href="/sponsors/apply" className="text-muted-foreground hover:text-foreground">Ajukan Sponsor</Link></li>
+              <li><Link href="/order" className="text-muted-foreground hover:text-foreground">Order Proyek</Link></li>
               <li><Link href="/submit" className="text-muted-foreground hover:text-foreground">Submit a Tool</Link></li>
               <li><Link href="/about" className="text-muted-foreground hover:text-foreground">About &amp; Data Policy</Link></li>
               <li><Link href="/favorites" className="text-muted-foreground hover:text-foreground">Your Shortlist</Link></li>

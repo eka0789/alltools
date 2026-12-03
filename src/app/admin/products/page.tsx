@@ -4,7 +4,9 @@ import { productOverrides, type ProductOverride } from "@/db/schema";
 import { getAdminIdentity, roleCan } from "@/lib/admin";
 import { formatIdr } from "@/lib/products";
 import { getEffectiveProducts, type EffectiveProduct } from "@/lib/product-overrides";
+import { TEMPLATES } from "@/data/templates";
 import { resetProductAction, updateProductAction } from "./actions";
+import { TemplateUpdateCard } from "./template-update-card";
 
 export const dynamic = "force-dynamic";
 
@@ -205,6 +207,14 @@ export default async function ProductsPage({
           />
         ))}
       </div>
+
+      <TemplateUpdateCard
+        templates={TEMPLATES.filter((t) => t.priceIdr > 0).map((t) => ({
+          slug: t.slug,
+          name: t.name,
+          version: t.version ?? "1.0.0",
+        }))}
+      />
     </div>
   );
 }

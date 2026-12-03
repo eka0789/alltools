@@ -146,7 +146,8 @@ export async function upsertUserProfile(
         updatedAt: now,
       },
     });
-  return { userId, ...input, updatedAt: now };
+  const saved = await getUserProfile(userId);
+  return saved!;
 }
 
 export async function createProjectOrder(

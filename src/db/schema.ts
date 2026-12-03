@@ -623,6 +623,13 @@ export const userProfiles = sqliteTable("user_profiles", {
   whatsapp: text("whatsapp").notNull().default(""),
   companyName: text("company_name").notNull().default(""),
   preferredContact: text("preferred_contact").notNull().default("chat"), // chat | whatsapp | email
+  username: text("username"),
+  headline: text("headline").notNull().default(""),
+  bio: text("bio").notNull().default(""),
+  githubUrl: text("github_url").notNull().default(""),
+  websiteUrl: text("website_url").notNull().default(""),
+  publicProfileEnabled: integer("public_profile_enabled", { mode: "boolean" }).notNull().default(false),
+  featuredStackSlugs: text("featured_stack_slugs").notNull().default("[]"),
   updatedAt: integer("updated_at").notNull(),
 });
 
@@ -648,6 +655,7 @@ export const projectOrders = sqliteTable(
     initialBudgetIdr: integer("initial_budget_idr"), // immutable initial client budget (integer IDR)
     isBudgetFlexible: integer("is_budget_flexible", { mode: "boolean" }).notNull().default(false),
     approvedBudgetIdr: integer("approved_budget_idr"), // set only when quotation is approved
+    revisionsUsed: integer("revisions_used").notNull().default(0),
     deadlinePreset: text("deadline_preset").notNull().default("flexible"),
     deadlineDate: integer("deadline_date"), // unix ms
     confirmedDeadlineDate: integer("confirmed_deadline_date"), // unix ms
@@ -942,6 +950,234 @@ export const notificationPreferences = sqliteTable("notification_preferences", {
   webPushEnabled: integer("web_push_enabled", { mode: "boolean" }).notNull().default(false),
   updatedAt: integer("updated_at").notNull(),
 });
+
+// ── Project Order Payments, Milestones & Client Testimonials ────────────
+
+export const projectOrderPayments = sqliteTable(
+  "project_order_payments",
+  {
+    id: text("id").primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => projectOrders.id, { onDelete: "cascade" }),
+    quotationId: text("quotation_id").references(() => projectQuotations.id, { onDelete: "set null" }),
+    invoiceNo: text("invoice_no").notNull().unique(), // AKP-YYYYMMDD-XXXXXX
+    stage: text("stage").notNull().default("dp"), // dp | final | full
+    amountIdr: integer("amount_idr").notNull(),
+    status: text("status").notNull().default("pending"), // pending | paid | expired | failed
+    provider: text("provider").notNull().default("doku"), // doku | manual
+    paymentUrl: text("payment_url"),
+    paidAt: integer("paid_at"),
+    providerPayload: text("provider_payload"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [index("project_order_payments_order_idx").on(t.orderId, t.createdAt)],
+);
+
+export const projectMilestones = sqliteTable(
+  "project_milestones",
+  {
+    id: text("id").primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => projectOrders.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    status: text("status").notNull().default("pending"), // pending | in_progress | delivered | approved | revision_requested
+    stagingUrl: text("staging_url").notNull().default(""),
+    deliverableNotes: text("deliverable_notes").notNull().default(""),
+    progressPercent: integer("progress_percent").notNull().default(0),
+    sortOrder: integer("sort_order").notNull().default(0),
+    dueDate: integer("due_date"),
+    completedAt: integer("completed_at"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [index("project_milestones_order_idx").on(t.orderId, t.sortOrder)],
+);
+
+export const projectTestimonials = sqliteTable(
+  "project_testimonials",
+  {
+    id: text("id").primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .unique()
+      .references(() => projectOrders.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    rating: integer("rating").notNull(),
+    quote: text("quote").notNull(),
+    authorName: text("author_name").notNull(),
+    authorRole: text("author_role").notNull().default(""),
+    companyName: text("company_name").notNull().default(""),
+    projectTitle: text("project_title").notNull().default(""),
+    serviceCategory: text("service_category").notNull().default("new_project"),
+    approved: integer("approved", { mode: "boolean" }).notNull().default(false),
+    featured: integer("featured", { mode: "boolean" }).notNull().default(false),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("project_testimonials_approved_idx").on(t.approved, t.createdAt)],
+);
+
+// ── Growth, Community, Push, AI History & CLI API Keys ──────────────────
+
+export const affiliates = sqliteTable("affiliates", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  userId: integer("user_id")
+    .notNull()
+    .unique()
+    .references(() => users.id, { onDelete: "cascade" }),
+  code: text("code").notNull().unique(),
+  commissionRatePct: integer("commission_rate_pct").notNull().default(20),
+  payoutInfo: text("payout_info").notNull().default(""),
+  totalClicks: integer("total_clicks").notNull().default(0),
+  createdAt: integer("created_at").notNull(),
+});
+
+export const referralAttributions = sqliteTable("referral_attributions", {
+  invoiceNo: text("invoice_no").primaryKey(),
+  affiliateCode: text("affiliate_code").notNull(),
+  createdAt: integer("created_at").notNull(),
+});
+
+export const referralConversions = sqliteTable(
+  "referral_conversions",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    affiliateId: integer("affiliate_id")
+      .notNull()
+      .references(() => affiliates.id, { onDelete: "cascade" }),
+    orderInvoiceNo: text("order_invoice_no").notNull().unique(),
+    referredUserId: integer("referred_user_id").notNull(),
+    orderAmountIdr: integer("order_amount_idr").notNull(),
+    commissionIdr: integer("commission_idr").notNull(),
+    status: text("status").notNull().default("pending"), // pending | approved | paid
+    createdAt: integer("created_at").notNull(),
+    paidAt: integer("paid_at"),
+  },
+  (t) => [index("referral_conversions_aff_idx").on(t.affiliateId, t.createdAt)],
+);
+
+export const sponsoredListings = sqliteTable(
+  "sponsored_listings",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    toolSlug: text("tool_slug").notNull(),
+    sponsorName: text("sponsor_name").notNull(),
+    sponsorEmail: text("sponsor_email").notNull(),
+    plan: text("plan").notNull().default("featured"), // verified | featured | category
+    categorySlug: text("category_slug").notNull().default(""),
+    amountIdr: integer("amount_idr").notNull().default(0),
+    status: text("status").notNull().default("pending"), // pending | active | expired | rejected
+    startsAt: integer("starts_at"),
+    endsAt: integer("ends_at"),
+    notes: text("notes").notNull().default(""),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("sponsored_listings_slug_idx").on(t.toolSlug, t.status)],
+);
+
+export const webPushSubscriptions = sqliteTable(
+  "web_push_subscriptions",
+  {
+    id: text("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent").notNull().default(""),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("web_push_user_idx").on(t.userId)],
+);
+
+export const aiReviewHistory = sqliteTable(
+  "ai_review_history",
+  {
+    id: text("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull().default("Code Review"),
+    language: text("language").notNull().default("typescript"),
+    mode: text("mode").notNull().default("code"), // code | diff
+    codeSnippet: text("code_snippet").notNull(),
+    score: integer("score").notNull().default(0),
+    engine: text("engine").notNull().default("heuristic"),
+    summary: text("summary").notNull().default(""),
+    findingsJson: text("findings_json").notNull().default("[]"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("ai_review_history_user_idx").on(t.userId, t.createdAt)],
+);
+
+export const toolUpvotes = sqliteTable(
+  "tool_upvotes",
+  {
+    toolSlug: text("tool_slug").notNull(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.toolSlug, t.userId] })],
+);
+
+export const toolReviews = sqliteTable(
+  "tool_reviews",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    toolSlug: text("tool_slug").notNull(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    authorName: text("author_name").notNull(),
+    authorRole: text("author_role").notNull().default("Fullstack"),
+    rating: integer("rating").notNull(),
+    pros: text("pros").notNull().default(""),
+    cons: text("cons").notNull().default(""),
+    comment: text("comment").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [
+    uniqueIndex("tool_reviews_slug_user_unique").on(t.toolSlug, t.userId),
+    index("tool_reviews_slug_idx").on(t.toolSlug, t.createdAt),
+  ],
+);
+
+export const apiKeys = sqliteTable(
+  "api_keys",
+  {
+    id: text("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    keyPrefix: text("key_prefix").notNull(),
+    keyHash: text("key_hash").notNull().unique(),
+    lastUsedAt: integer("last_used_at"),
+    revokedAt: integer("revoked_at"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("api_keys_user_idx").on(t.userId)],
+);
+
+export type ProjectOrderPayment = typeof projectOrderPayments.$inferSelect;
+export type ProjectMilestone = typeof projectMilestones.$inferSelect;
+export type ProjectTestimonial = typeof projectTestimonials.$inferSelect;
+export type Affiliate = typeof affiliates.$inferSelect;
+export type ReferralConversion = typeof referralConversions.$inferSelect;
+export type SponsoredListing = typeof sponsoredListings.$inferSelect;
+export type WebPushSubscription = typeof webPushSubscriptions.$inferSelect;
+export type AiReviewHistoryRow = typeof aiReviewHistory.$inferSelect;
+export type ToolReviewRow = typeof toolReviews.$inferSelect;
+export type ApiKeyRow = typeof apiKeys.$inferSelect;
 
 export type UserProfile = typeof userProfiles.$inferSelect;
 export type ProjectOrder = typeof projectOrders.$inferSelect;

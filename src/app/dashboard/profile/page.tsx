@@ -15,12 +15,22 @@ export default async function DashboardProfilePage() {
     getNotificationPreferences(user.id),
   ]);
 
+  let featuredStackSlugs: string[] = [];
+  try {
+    const parsed = JSON.parse(profile?.featuredStackSlugs ?? "[]") as unknown;
+    if (Array.isArray(parsed)) {
+      featuredStackSlugs = parsed.filter((s): s is string => typeof s === "string");
+    }
+  } catch {
+    featuredStackSlugs = [];
+  }
+
   return (
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Profil & Preferensi</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Kelola identitas kontak dan preferensi notifikasi proyek Anda.
+          Kelola identitas kontak, profil publik developer, dan preferensi notifikasi proyek Anda.
         </p>
       </div>
 
@@ -31,6 +41,13 @@ export default async function DashboardProfilePage() {
           whatsapp: profile?.whatsapp ?? "",
           companyName: profile?.companyName ?? "",
           preferredContact: profile?.preferredContact ?? "chat",
+          username: profile?.username ?? "",
+          headline: profile?.headline ?? "",
+          bio: profile?.bio ?? "",
+          githubUrl: profile?.githubUrl ?? "",
+          websiteUrl: profile?.websiteUrl ?? "",
+          publicProfileEnabled: profile?.publicProfileEnabled ?? false,
+          featuredStackSlugsText: featuredStackSlugs.join(", "),
         }}
         initialPrefs={{
           inAppEnabled: prefs.inAppEnabled,

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Check, Lock } from "lucide-react";
+import { Check, ExternalLink, History, Lock } from "lucide-react";
 import { TEMPLATES, getTemplate } from "@/data/templates";
 import { formatIdr, discountPercent } from "@/lib/products";
 import { getEffectiveProduct } from "@/lib/product-overrides";
@@ -83,6 +83,9 @@ export default async function TemplateDetailPage({
       <header className="mt-4">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-bold tracking-tight">{displayName}</h1>
+          <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
+            v{template.version ?? "1.0.0"}
+          </span>
           <span
             className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
               priceIdr === 0 ? "bg-success/10 text-success" : "bg-accent-soft text-accent"
@@ -97,6 +100,17 @@ export default async function TemplateDetailPage({
                 Hemat {promoPct}%
               </span>
             </>
+          )}
+          {template.demoUrl && (
+            <a
+              href={template.demoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-secondary !px-2.5 !py-1 text-xs"
+            >
+              Live Demo
+              <ExternalLink className="h-3 w-3" />
+            </a>
           )}
         </div>
         <p className="mt-2 text-sm text-muted-foreground">{template.description}</p>
@@ -156,6 +170,38 @@ export default async function TemplateDetailPage({
             )}
           </section>
           {previewFiles.length > 0 && <TemplateFilePreview files={previewFiles} />}
+          <section className="mt-8">
+            <h2 className="flex items-center gap-2 text-base font-semibold">
+              <History className="h-4 w-4 text-accent" />
+              Riwayat Update &amp; Changelog
+            </h2>
+            <div className="mt-3 space-y-3">
+              {(template.changelog && template.changelog.length > 0
+                ? template.changelog
+                : [
+                    {
+                      version: template.version ?? "1.0.0",
+                      date: "2026-10-01",
+                      changes: [
+                        "Rilis awal production-ready dengan dokumentasi lengkap & setup script.",
+                      ],
+                    },
+                  ]
+              ).map((entry) => (
+                <div key={entry.version} className="card p-4 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-semibold text-accent">v{entry.version}</span>
+                    <span className="text-muted-foreground">{entry.date}</span>
+                  </div>
+                  <ul className="mt-2 list-disc space-y-1 pl-4 text-muted-foreground">
+                    {entry.changes.map((ch) => (
+                      <li key={ch}>{ch}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </section>
           <section className="mt-8">
             <h2 className="text-base font-semibold">Tags</h2>
             <div className="mt-3 flex flex-wrap gap-2">

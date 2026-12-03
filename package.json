@@ -2,6 +2,9 @@
   "name": "alltools",
   "version": "0.1.0",
   "private": true,
+  "bin": {
+    "aktifkoding": "./cli/aktifkoding.mjs"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

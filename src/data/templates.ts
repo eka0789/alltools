@@ -2,11 +2,20 @@
 // template dihasilkan oleh src/lib/generators/boilerplate.ts (preset) plus
 // `extraFiles` di bawah. Template premium diproteksi via entitlement.
 
+export interface TemplateChangelogEntry {
+  version: string;
+  date: string;
+  changes: string[];
+}
+
 export interface TemplateDef {
   slug: string;
   name: string;
   tagline: string;
   description: string;
+  version?: string;
+  demoUrl?: string;
+  changelog?: TemplateChangelogEntry[];
   /** Boilerplate-generator preset that produces the base project. Omitted for ZIP-based templates. */
   preset?: {
     stack: "next" | "vite" | "express" | "hono" | "fastapi";
@@ -37,6 +46,25 @@ export const TEMPLATES: TemplateDef[] = [
     tagline: "Starter micro-SaaS lengkap: auth, billing-ready, dashboard",
     description:
       "Proyek Next.js (App Router) siap produksi dengan autentikasi session, dashboard berbayar UI, Drizzle ORM + PostgreSQL, Tailwind, Docker, dan GitHub Actions CI. Titik mulai tercepat untuk membangun produk SaaS bulanan.",
+    version: "1.4.0",
+    changelog: [
+      {
+        version: "1.4.0",
+        date: "2026-11-18",
+        changes: [
+          "Upgrade Next.js 16 & Drizzle ORM schema migrasi otomatis",
+          "Tambah endpoint checkout Zod + webhook verification helper",
+        ],
+      },
+      {
+        version: "1.3.0",
+        date: "2026-09-24",
+        changes: [
+          "Integrasi session cookie HttpOnly + middleware guard",
+          "Tambah Dockerfile multi-stage & GitHub Actions CI",
+        ],
+      },
+    ],
     preset: { stack: "next", database: "postgres", auth: "session", docker: true, tests: true },
     priceIdr: 2000,
     compareAtPriceIdr: 149000,
@@ -281,6 +309,17 @@ export const TEMPLATES: TemplateDef[] = [
     tagline: "REST API TypeScript dengan Clean Architecture + testing",
     description:
       "REST API Express + TypeScript memakai Clean Architecture: domain, use-case, repository, controller terpisah jelas. Lengkap dengan validasi zod, testing Vitest, rate limit, dan Docker. Cocok untuk backend freelancer & tim.",
+    version: "1.2.0",
+    changelog: [
+      {
+        version: "1.2.0",
+        date: "2026-10-30",
+        changes: [
+          "Tambah unit test Vitest untuk seluruh use-case domain",
+          "Perketat error mapping HTTP + validasi request Zod",
+        ],
+      },
+    ],
     preset: { stack: "express", database: "postgres", auth: "jwt", docker: true, tests: true },
     priceIdr: 1000,
     compareAtPriceIdr: 99000,

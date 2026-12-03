@@ -10,6 +10,11 @@ import {
 } from "lucide-react";
 import { SERVICE_CATEGORIES } from "@/lib/project-orders/constants";
 import { ServiceCategoryIcon } from "@/components/project-orders/status-badge";
+import { CostEstimator } from "@/components/project-orders/cost-estimator";
+import { listApprovedTestimonials } from "@/lib/testimonials";
+import { Star } from "lucide-react";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Order Layanan Pengembangan & Perbaikan Proyek",
@@ -17,7 +22,8 @@ export const metadata: Metadata = {
     "Ajukan pembuatan aplikasi baru, perbaikan bug, penambahan fitur, atau konsultasi teknis bersama tim AktifKoding dengan budget fleksibel mulai Rp50.000.",
 };
 
-export default function OrderHubPage() {
+export default async function OrderHubPage() {
+  const testimonials = await listApprovedTestimonials(3);
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
       {/* Hero */}
@@ -47,9 +53,15 @@ export default function OrderHubPage() {
               <FolderKanban className="h-4 w-4" />
               Dashboard Proyek Saya
             </Link>
+            <Link href="/portfolio" className="btn-secondary !px-5 !py-2.5">
+              Portofolio &amp; Studi Kasus
+            </Link>
           </div>
         </div>
       </section>
+
+      {/* Interactive Cost Estimator */}
+      <CostEstimator />
 
       {/* 5 Service Categories */}
       <section className="mt-10">
@@ -122,6 +134,40 @@ export default function OrderHubPage() {
           </p>
         </div>
       </section>
+
+      {/* Approved Client Testimonials */}
+      {testimonials.length > 0 && (
+        <section className="mt-12">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-lg font-bold tracking-tight">Kata Klien AktifKoding</h2>
+            <Link href="/portfolio" className="text-xs text-accent hover:underline">
+              Lihat Portofolio &amp; Studi Kasus →
+            </Link>
+          </div>
+          <div className="mt-4 grid gap-4 md:grid-cols-3">
+            {testimonials.map((t) => (
+              <div key={t.id} className="card flex flex-col justify-between p-5 text-xs">
+                <div>
+                  <div className="flex items-center gap-0.5 text-amber-400">
+                    {Array.from({ length: t.rating }).map((_, idx) => (
+                      <Star key={idx} className="h-3.5 w-3.5 fill-current" />
+                    ))}
+                  </div>
+                  <p className="mt-2.5 text-sm leading-relaxed text-foreground">
+                    &ldquo;{t.quote}&rdquo;
+                  </p>
+                </div>
+                <div className="mt-3 border-t border-border pt-2.5">
+                  <p className="font-semibold text-foreground">{t.authorName}</p>
+                  <p className="text-muted-foreground">
+                    {[t.authorRole, t.companyName].filter(Boolean).join(" · ") || t.projectTitle}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

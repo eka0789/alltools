@@ -1,8 +1,22 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Check, Copy, Download, GitPullRequest, History, Link2, Loader2, ScanSearch, Sparkles, Upload } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Check,
+  Cloud,
+  Copy,
+  Download,
+  GitPullRequest,
+  History,
+  Link2,
+  Loader2,
+  ScanSearch,
+  Sparkles,
+  Trash2,
+  Upload,
+} from "lucide-react";
 
 interface Finding {
   severity: "critical" | "warning" | "info";
@@ -142,8 +156,64 @@ export function AiReviewClient() {
   const [quotaInfo, setQuotaInfo] = useState<string | null>(null);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const [copiedPr, setCopiedPr] = useState(false);
-  const history = useSyncExternalStore(subscribeHistory, readHistorySnapshot, () => EMPTY_HISTORY);
+  const localHistory = useSyncExternalStore(subscribeHistory, readHistorySnapshot, () => EMPTY_HISTORY);
+  const [cloudHistory, setCloudHistory] = useState<HistoryEntry[] | null>(null);
+  const [cloudSignedIn, setCloudSignedIn] = useState(false);
+  const [showCompare, setShowCompare] = useState(false);
+  const [beforeId, setBeforeId] = useState<string>("");
+  const [afterId, setAfterId] = useState<string>("");
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/review/history", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (
+          data: {
+            authenticated?: boolean;
+            items?: {
+              id: string;
+              title: string;
+              language: string;
+              mode: "code" | "diff";
+              codeSnippet: string;
+              score: number;
+              engine: "llm" | "heuristic";
+              summary: string;
+              findings: Finding[];
+              createdAt: number;
+            }[];
+          } | null,
+        ) => {
+          if (!active || !data?.authenticated) return;
+          setCloudSignedIn(true);
+          const mapped: HistoryEntry[] = (data.items ?? []).map((item) => ({
+            id: item.id,
+            language: item.language,
+            score: item.score,
+            summary: item.summary,
+            findingsCount: item.findings.length,
+            createdAt: item.createdAt,
+            codePreview: item.title,
+            code: item.codeSnippet,
+            result: {
+              engine: item.engine,
+              summary: item.summary,
+              score: item.score,
+              findings: item.findings,
+            },
+          }));
+          setCloudHistory(mapped);
+        },
+      )
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const history = cloudSignedIn && cloudHistory !== null ? cloudHistory : localHistory;
 
   function saveHistory(entry: HistoryEntry) {
     const next = [entry, ...readHistorySnapshot()].slice(0, 8);
@@ -202,6 +272,7 @@ export function AiReviewClient() {
         return;
       }
       const data = (await res.json()) as Result & {
+        reviewId?: string;
         fetchedCode?: string;
         quota?: { used: number; limit: number | null };
       };
@@ -211,8 +282,8 @@ export function AiReviewClient() {
       if (data.quota?.limit != null) {
         setQuotaInfo(`${data.quota.used}/${data.quota.limit} review hari ini`);
       }
-      saveHistory({
-        id: String(Date.now()),
+      const newEntry: HistoryEntry = {
+        id: data.reviewId || String(Date.now()),
         language,
         score: data.score,
         summary: data.summary,
@@ -221,7 +292,12 @@ export function AiReviewClient() {
         codePreview: effectiveCode.trim().split("\n")[0]?.slice(0, 60) || language,
         code: effectiveCode,
         result: data,
-      });
+      };
+      if (cloudSignedIn) {
+        setCloudHistory((prev) => [newEntry, ...(prev ?? [])].slice(0, 30));
+      } else {
+        saveHistory(newEntry);
+      }
     } catch {
       setError({ message: "Gagal terhubung. Coba lagi." });
     } finally {
@@ -289,6 +365,34 @@ export function AiReviewClient() {
   }
 
   const lineCount = code ? code.split("\n").length : 0;
+
+  async function deleteCloudEntry(id: string) {
+    setCloudHistory((prev) => (prev ?? []).filter((item) => item.id !== id));
+    await fetch(`/api/review/history/${encodeURIComponent(id)}`, { method: "DELETE" }).catch(
+      () => undefined,
+    );
+  }
+
+  const comparePair = useMemo(() => {
+    if (history.length < 2) return null;
+    const after = history.find((h) => h.id === afterId) ?? history[0];
+    const before =
+      history.find((h) => h.id === beforeId) ??
+      history.find((h) => h.id !== after.id) ??
+      history[1];
+    if (!before || !after) return null;
+    const beforeTitles = new Set(before.result.findings.map((f) => f.title));
+    const afterTitles = new Set(after.result.findings.map((f) => f.title));
+    const resolved = before.result.findings.filter((f) => !afterTitles.has(f.title));
+    const introduced = after.result.findings.filter((f) => !beforeTitles.has(f.title));
+    return {
+      before,
+      after,
+      scoreDelta: after.score - before.score,
+      resolved,
+      introduced,
+    };
+  }, [history, beforeId, afterId]);
 
   return (
     <div className="space-y-6">
@@ -535,45 +639,173 @@ export function AiReviewClient() {
       </div>
 
       {history.length > 0 && (
-        <section className="card p-5">
-          <div className="flex items-center justify-between">
+        <section className="card space-y-4 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
-              <History className="h-4 w-4 text-accent" />
-              Riwayat review lokal (tersimpan di browser ini)
+              {cloudSignedIn ? (
+                <Cloud className="h-4 w-4 text-accent" />
+              ) : (
+                <History className="h-4 w-4 text-accent" />
+              )}
+              {cloudSignedIn
+                ? "Riwayat review cloud (tersinkron ke akun Anda)"
+                : "Riwayat review lokal (tersimpan di browser ini)"}
             </h2>
-            <button
-              type="button"
-              onClick={() => {
-                window.localStorage.removeItem(HISTORY_KEY);
-                window.dispatchEvent(new Event(HISTORY_EVENT));
-              }}
-              className="text-xs text-muted-foreground hover:text-foreground"
-            >
-              Bersihkan
-            </button>
+            <div className="flex items-center gap-3">
+              {history.length >= 2 && (
+                <button
+                  type="button"
+                  onClick={() => setShowCompare((v) => !v)}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
+                >
+                  <ArrowLeftRight className="h-3.5 w-3.5" />
+                  {showCompare ? "Tutup Perbandingan" : "Bandingkan Before / After"}
+                </button>
+              )}
+              {!cloudSignedIn && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.localStorage.removeItem(HISTORY_KEY);
+                    window.dispatchEvent(new Event(HISTORY_EVENT));
+                  }}
+                  className="text-xs text-muted-foreground hover:text-foreground"
+                >
+                  Bersihkan
+                </button>
+              )}
+            </div>
           </div>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {history.map((h) => (
-              <button
-                key={h.id}
-                type="button"
-                onClick={() => {
-                  setCode(h.code);
-                  setLanguage(h.language);
-                  setResult(h.result);
-                  setError(null);
-                }}
-                className="rounded-lg border border-border bg-background p-3 text-left transition-colors hover:border-accent/50"
-              >
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-mono font-medium uppercase text-accent">{h.language}</span>
-                  <span className="font-semibold">{h.score}/100</span>
+
+          {showCompare && comparePair && (
+            <div className="rounded-xl border border-accent/30 bg-background/70 p-4 text-xs">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className="text-[11px] font-medium text-muted-foreground">Before (Lama)</span>
+                  <select
+                    value={comparePair.before.id}
+                    onChange={(e) => setBeforeId(e.target.value)}
+                    className="input mt-1 text-xs"
+                  >
+                    {history.map((h) => (
+                      <option key={h.id} value={h.id}>
+                        [{h.score}/100] {h.codePreview}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="text-[11px] font-medium text-muted-foreground">After (Baru)</span>
+                  <select
+                    value={comparePair.after.id}
+                    onChange={(e) => setAfterId(e.target.value)}
+                    className="input mt-1 text-xs"
+                  >
+                    {history.map((h) => (
+                      <option key={h.id} value={h.id}>
+                        [{h.score}/100] {h.codePreview}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <span className="rounded-lg border border-border bg-card px-3 py-1.5 font-mono">
+                  Skor: {comparePair.before.score} → {comparePair.after.score}{" "}
+                  <strong
+                    className={
+                      comparePair.scoreDelta > 0
+                        ? "text-emerald-400"
+                        : comparePair.scoreDelta < 0
+                          ? "text-rose-400"
+                          : "text-muted-foreground"
+                    }
+                  >
+                    ({comparePair.scoreDelta >= 0 ? `+${comparePair.scoreDelta}` : comparePair.scoreDelta})
+                  </strong>
+                </span>
+                <span className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-emerald-400">
+                  {comparePair.resolved.length} temuan terselesaikan
+                </span>
+                <span className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-amber-400">
+                  {comparePair.introduced.length} temuan baru
+                </span>
+              </div>
+
+              {(comparePair.resolved.length > 0 || comparePair.introduced.length > 0) && (
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <p className="font-semibold text-emerald-400">Selesai Diperbaiki</p>
+                    {comparePair.resolved.length === 0 ? (
+                      <p className="mt-1 text-muted-foreground">—</p>
+                    ) : (
+                      <ul className="mt-1 list-disc space-y-1 pl-4 text-muted-foreground">
+                        {comparePair.resolved.map((f, i) => (
+                          <li key={i}>{f.title}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                  <div>
+                    <p className="font-semibold text-amber-400">Muncul Baru</p>
+                    {comparePair.introduced.length === 0 ? (
+                      <p className="mt-1 text-muted-foreground">—</p>
+                    ) : (
+                      <ul className="mt-1 list-disc space-y-1 pl-4 text-muted-foreground">
+                        {comparePair.introduced.map((f, i) => (
+                          <li key={i}>{f.title}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
                 </div>
-                <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground">{h.codePreview}</p>
-                <p className="mt-1 text-[10px] text-muted-foreground">
-                  {h.findingsCount} temuan · {new Date(h.createdAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}
-                </p>
-              </button>
+              )}
+            </div>
+          )}
+
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {history.map((h) => (
+              <div
+                key={h.id}
+                className="group relative rounded-lg border border-border bg-background p-3 transition-colors hover:border-accent/50"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCode(h.code);
+                    setLanguage(h.language);
+                    setResult(h.result);
+                    setError(null);
+                  }}
+                  className="w-full text-left"
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-mono font-medium uppercase text-accent">{h.language}</span>
+                    <span className="font-semibold">{h.score}/100</span>
+                  </div>
+                  <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground">
+                    {h.codePreview}
+                  </p>
+                  <p className="mt-1 text-[10px] text-muted-foreground">
+                    {h.findingsCount} temuan ·{" "}
+                    {new Date(h.createdAt).toLocaleTimeString("id-ID", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </p>
+                </button>
+                {cloudSignedIn && (
+                  <button
+                    type="button"
+                    onClick={() => void deleteCloudEntry(h.id)}
+                    aria-label="Hapus riwayat"
+                    className="absolute right-2 bottom-2 hidden rounded p-1 text-muted-foreground hover:text-rose-400 group-hover:block"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
             ))}
           </div>
         </section>

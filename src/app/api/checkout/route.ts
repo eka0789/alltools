@@ -12,6 +12,7 @@ import { clientIp, rateLimitPersistent } from "@/lib/rate-limit";
 import { validateCoupon } from "@/lib/coupons";
 import { isCheckoutEnabled } from "@/lib/settings";
 import { logOrderEvent } from "@/lib/order-events";
+import { attributeOrderReferral } from "@/lib/affiliates";
 
 export const runtime = "nodejs";
 
@@ -94,6 +95,10 @@ export async function POST(req: NextRequest) {
     .returning();
   const order = inserted[0];
   await logOrderEvent(order.id, "created", `${product.name} — ${finalAmount} IDR`);
+  const refCode = req.cookies.get("ak_ref")?.value;
+  if (refCode) {
+    void attributeOrderReferral(invoice, refCode).catch(() => undefined);
+  }
 
   const config = dokuConfig();
   if (config) {

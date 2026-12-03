@@ -20,6 +20,19 @@ export default async function NewOrderPage({
 }) {
   const sp = await searchParams;
   const category = typeof sp.category === "string" ? sp.category : undefined;
+  const subcategory = typeof sp.subcategory === "string" ? sp.subcategory : undefined;
+  const budgetRaw = typeof sp.budget === "string" ? Number.parseInt(sp.budget, 10) : undefined;
+  const budget = typeof budgetRaw === "number" && Number.isFinite(budgetRaw) ? budgetRaw : undefined;
+  const deadline = typeof sp.deadline === "string" ? sp.deadline : undefined;
+  const priority = typeof sp.priority === "string" ? sp.priority : undefined;
+  const features = typeof sp.features === "string" ? sp.features : undefined;
+  const platforms =
+    typeof sp.platforms === "string"
+      ? sp.platforms
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : undefined;
   const stepRaw = typeof sp.step === "string" ? Number.parseInt(sp.step, 10) : undefined;
 
   const user = await getSessionUser();
@@ -47,6 +60,12 @@ export default async function NewOrderPage({
 
       <OrderWizard
         initialCategory={category}
+        initialSubcategory={subcategory}
+        initialBudget={budget}
+        initialDeadline={deadline}
+        initialPriority={priority}
+        initialFeatures={features}
+        initialPlatforms={platforms}
         initialStep={stepRaw}
         signedInUser={
           user

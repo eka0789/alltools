@@ -87,6 +87,7 @@ const SECTIONS: { title: string; items: Item[] }[] = [
     title: "Komersial",
     items: [
       { href: "/admin/orders", label: "Orders", icon: Receipt, cap: "billing" },
+      { href: "/admin/growth", label: "Growth & Sponsors", icon: Sparkles, cap: "billing" },
       { href: "/admin/approvals", label: "Approvals", icon: ClipboardCheck, cap: "billing" },
       { href: "/admin/products", label: "Produk & Harga", icon: Tag, cap: "billing" },
       { href: "/admin/users", label: "Users", icon: Users, cap: "billing" },

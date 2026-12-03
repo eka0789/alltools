@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Loader2, Save } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, ExternalLink, Loader2, Save } from "lucide-react";
 import { PREFERRED_CONTACT_OPTIONS } from "@/lib/project-orders/constants";
 
 interface ProfileFormProps {
@@ -11,6 +12,13 @@ interface ProfileFormProps {
     whatsapp: string;
     companyName: string;
     preferredContact: string;
+    username: string;
+    headline: string;
+    bio: string;
+    githubUrl: string;
+    websiteUrl: string;
+    publicProfileEnabled: boolean;
+    featuredStackSlugsText: string;
   };
   initialPrefs: {
     inAppEnabled: boolean;
@@ -34,6 +42,17 @@ export function ProfileForm({
       ? initialProfile.preferredContact
       : "chat",
   );
+  const [username, setUsername] = useState(initialProfile.username);
+  const [headline, setHeadline] = useState(initialProfile.headline);
+  const [bio, setBio] = useState(initialProfile.bio);
+  const [githubUrl, setGithubUrl] = useState(initialProfile.githubUrl);
+  const [websiteUrl, setWebsiteUrl] = useState(initialProfile.websiteUrl);
+  const [publicProfileEnabled, setPublicProfileEnabled] = useState(
+    initialProfile.publicProfileEnabled,
+  );
+  const [featuredStackSlugsText, setFeaturedStackSlugsText] = useState(
+    initialProfile.featuredStackSlugsText,
+  );
   const [inAppEnabled, setInAppEnabled] = useState(initialPrefs.inAppEnabled);
   const [emailEnabled, setEmailEnabled] = useState(initialPrefs.emailEnabled);
   const [whatsappEnabled, setWhatsappEnabled] = useState(initialPrefs.whatsappEnabled);
@@ -41,10 +60,45 @@ export function ProfileForm({
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
+  async function toggleWebPush(checked: boolean) {
+    setWebPushEnabled(checked);
+    if (!checked || typeof window === "undefined") return;
+    if ("Notification" in window && Notification.permission === "default") {
+      await Notification.requestPermission().catch(() => undefined);
+    }
+    try {
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        const infoRes = await fetch("/api/notifications/push-subscribe");
+        const info = (await infoRes.json().catch(() => ({}))) as { vapidPublicKey?: string | null };
+        if (info.vapidPublicKey && reg.pushManager) {
+          const sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: info.vapidPublicKey,
+          });
+          const json = sub.toJSON();
+          if (json.endpoint && json.keys?.p256dh && json.keys?.auth) {
+            await fetch("/api/notifications/push-subscribe", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ endpoint: json.endpoint, keys: json.keys }),
+            });
+          }
+        }
+      }
+    } catch {
+      // fallback to in-app notification API when VAPID is not set
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     setMessage(null);
+    const featuredStackSlugs = featuredStackSlugsText
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
     try {
       const res = await fetch("/api/dashboard/profile", {
         method: "PUT",
@@ -54,6 +108,13 @@ export function ProfileForm({
           whatsapp,
           companyName,
           preferredContact,
+          username,
+          headline,
+          bio,
+          githubUrl,
+          websiteUrl,
+          publicProfileEnabled,
+          featuredStackSlugs,
           inAppEnabled,
           emailEnabled,
           whatsappEnabled,
@@ -146,6 +207,101 @@ export function ProfileForm({
       </div>
 
       <div className="card space-y-4 p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold">Profil Publik Developer (/u/username)</h2>
+            <p className="text-xs text-muted-foreground">
+              Tampilkan tech stack andalan Anda dan dapatkan badge SVG untuk README GitHub.
+            </p>
+          </div>
+          {publicProfileEnabled && username.trim() && (
+            <Link
+              href={`/u/${username.trim().toLowerCase()}`}
+              className="btn-secondary !py-1 text-xs"
+            >
+              Lihat Profil
+              <ExternalLink className="h-3 w-3" />
+            </Link>
+          )}
+        </div>
+
+        <label className="flex items-center gap-2 text-xs font-medium">
+          <input
+            type="checkbox"
+            checked={publicProfileEnabled}
+            onChange={(e) => setPublicProfileEnabled(e.target.checked)}
+            className="h-4 w-4 accent-[var(--accent)]"
+          />
+          Aktifkan halaman profil publik
+        </label>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="text-xs font-medium">Username</label>
+            <input
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="ekadev"
+              className="input mt-1 font-mono text-xs"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-medium">Headline / Role</label>
+            <input
+              type="text"
+              value={headline}
+              onChange={(e) => setHeadline(e.target.value)}
+              placeholder="Fullstack Next.js & TypeScript Engineer"
+              className="input mt-1 text-xs"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-medium">URL GitHub</label>
+            <input
+              type="url"
+              value={githubUrl}
+              onChange={(e) => setGithubUrl(e.target.value)}
+              placeholder="https://github.com/username"
+              className="input mt-1 text-xs"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-medium">URL Website / Portofolio</label>
+            <input
+              type="url"
+              value={websiteUrl}
+              onChange={(e) => setWebsiteUrl(e.target.value)}
+              placeholder="https://website.com"
+              className="input mt-1 text-xs"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="text-xs font-medium">Bio Singkat</label>
+            <textarea
+              rows={2}
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder="Ceritakan fokus engineering & pengalaman Anda..."
+              className="input mt-1 w-full text-xs"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="text-xs font-medium">
+              Slug Tools Stack Andalan (pisahkan dengan koma)
+            </label>
+            <input
+              type="text"
+              value={featuredStackSlugsText}
+              onChange={(e) => setFeaturedStackSlugsText(e.target.value)}
+              placeholder="drizzle-orm, vitest, hono, docker, sentry"
+              className="input mt-1 font-mono text-xs"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="card space-y-4 p-5 sm:p-6">
         <h2 className="text-base font-semibold">Preferensi Channel Notifikasi</h2>
         <div className="space-y-3 text-xs">
           <label className="flex items-start gap-2.5">
@@ -197,7 +353,7 @@ export function ProfileForm({
             <input
               type="checkbox"
               checked={webPushEnabled}
-              onChange={(e) => setWebPushEnabled(e.target.checked)}
+              onChange={(e) => void toggleWebPush(e.target.checked)}
               className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
             />
             <span>

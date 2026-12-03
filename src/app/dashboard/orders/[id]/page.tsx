@@ -12,20 +12,27 @@ import {
   UserCheck,
 } from "lucide-react";
 import { getSessionUser } from "@/lib/auth";
+import { dokuSimulationAllowed } from "@/lib/doku";
 import { resolveOrderAccess } from "@/lib/project-orders/access";
 import {
   formatBytes,
   getDeadlinePresetLabel,
   getServiceCategory,
 } from "@/lib/project-orders/constants";
+import { getMilestoneSummary } from "@/lib/project-orders/milestones";
+import { getProjectOrderPaymentSummary } from "@/lib/project-orders/payments";
 import { getProjectOrderDetail } from "@/lib/project-orders/service";
 import { formatRupiah } from "@/lib/project-orders/validation";
+import { getOrderTestimonial } from "@/lib/testimonials";
 import {
   ActivityTimeline,
   StatusHistoryList,
 } from "@/components/project-orders/activity-timeline";
 import { LiveChat } from "@/components/project-orders/live-chat";
+import { MilestoneTracker } from "@/components/project-orders/milestone-tracker";
+import { PaymentPanel } from "@/components/project-orders/payment-panel";
 import { QuotationPanel } from "@/components/project-orders/quotation-panel";
+import { TestimonialForm } from "@/components/project-orders/testimonial-form";
 import {
   OrderProgressIndicator,
   OrderStatusBadge,
@@ -58,6 +65,13 @@ export default async function ClientOrderDetailPage({
 
   const { order, requirements, attachments, links, quotations, assignments, statusHistories, activityLogs, conversation } =
     detail;
+  const approvedQuotation = quotations.find((q) => q.status === "approved") ?? null;
+  const targetBudget = order.approvedBudgetIdr ?? approvedQuotation?.totalAmountIdr ?? null;
+  const [paymentSummary, milestoneSummary, existingTestimonial] = await Promise.all([
+    getProjectOrderPaymentSummary(order.id, targetBudget),
+    getMilestoneSummary(order.id),
+    order.status === "completed" ? getOrderTestimonial(order.id) : Promise.resolve(null),
+  ]);
   const categoryDef = getServiceCategory(order.serviceCategory);
   const justCreated = sp.created === "1";
 
@@ -196,6 +210,37 @@ export default async function ClientOrderDetailPage({
         quotations={quotations}
         isCustomer
       />
+
+      {/* DOKU Payment & Project Invoice */}
+      <PaymentPanel
+        orderId={order.id}
+        approvedBudgetIdr={paymentSummary.approvedBudgetIdr}
+        totalPaidIdr={paymentSummary.totalPaidIdr}
+        remainingIdr={paymentSummary.remainingIdr}
+        suggestedDpIdr={paymentSummary.suggestedDpIdr}
+        payments={paymentSummary.payments}
+        isCustomer
+        simulatedAllowed={dokuSimulationAllowed()}
+      />
+
+      {/* Milestones & Revision Quota */}
+      <MilestoneTracker
+        orderId={order.id}
+        milestones={milestoneSummary.milestones}
+        revisionsUsed={milestoneSummary.revisionsUsed}
+        revisionLimit={milestoneSummary.revisionLimit}
+        isCustomer
+      />
+
+      {/* Testimonial Prompt when Completed */}
+      {order.status === "completed" && (
+        <TestimonialForm
+          orderId={order.id}
+          defaultAuthorName={order.contactName}
+          defaultCompanyName={order.companyName}
+          existing={existingTestimonial}
+        />
+      )}
 
       {/* Project Overview & Requirements */}
       <section className="card space-y-5 p-5 sm:p-6">

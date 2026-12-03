@@ -78,6 +78,12 @@ interface WizardDraft {
 
 function createInitialDraft(prefill?: {
   category?: string;
+  subcategory?: string;
+  budget?: number;
+  deadline?: string;
+  priority?: string;
+  features?: string;
+  platforms?: string[];
   email?: string;
   fullName?: string;
   whatsapp?: string;
@@ -88,10 +94,25 @@ function createInitialDraft(prefill?: {
     ? (prefill?.category as ServiceCategoryId)
     : "new_project";
   const catDef = getServiceCategory(validCat);
+  const validDeadline = DEADLINE_PRESETS.some((d) => d.id === prefill?.deadline)
+    ? (prefill?.deadline as DeadlinePresetId)
+    : "flexible";
+  const validPriority = PRIORITY_LEVELS.some((p) => p.id === prefill?.priority)
+    ? (prefill?.priority as PriorityId)
+    : "normal";
+  const validBudget =
+    typeof prefill?.budget === "number" && Number.isFinite(prefill.budget) && prefill.budget >= 50_000
+      ? Math.round(prefill.budget)
+      : DEFAULT_BUDGET_IDR;
+  const validPlatforms =
+    prefill?.platforms && prefill.platforms.length > 0
+      ? prefill.platforms.filter((p) => (PLATFORM_OPTIONS as readonly string[]).includes(p))
+      : ["Web"];
+
   return {
     step: 1,
     serviceCategory: validCat,
-    serviceSubcategory: catDef?.subcategories[0] ?? "",
+    serviceSubcategory: prefill?.subcategory || catDef?.subcategories[0] || "",
     projectName: "",
     shortDescription: "",
     detailedRequirements: "",
@@ -99,19 +120,19 @@ function createInitialDraft(prefill?: {
     targetUsers: "",
     currentTechStack: "",
     desiredTechStack: "",
-    platforms: ["Web"],
-    keyFeatures: "",
+    platforms: validPlatforms.length > 0 ? validPlatforms : ["Web"],
+    keyFeatures: prefill?.features ?? "",
     expectedOutput: "",
     problemUrl: "",
     errorMessage: "",
     reproductionSteps: "",
     isProduction: null,
     operationalImpact: "",
-    initialBudgetIdr: DEFAULT_BUDGET_IDR,
+    initialBudgetIdr: validBudget,
     isBudgetFlexible: false,
-    deadlinePreset: "flexible",
+    deadlinePreset: validDeadline,
     deadlineDateStr: "",
-    priority: "normal",
+    priority: validPriority,
     stagedUploads: [],
     links: [],
     contactName: prefill?.fullName ?? "",
@@ -137,6 +158,12 @@ const STEP_LABELS = [
 
 interface OrderWizardProps {
   initialCategory?: string;
+  initialSubcategory?: string;
+  initialBudget?: number;
+  initialDeadline?: string;
+  initialPriority?: string;
+  initialFeatures?: string;
+  initialPlatforms?: string[];
   initialStep?: number;
   signedInUser: {
     email: string;
@@ -149,13 +176,28 @@ interface OrderWizardProps {
 
 export function OrderWizard({
   initialCategory,
+  initialSubcategory,
+  initialBudget,
+  initialDeadline,
+  initialPriority,
+  initialFeatures,
+  initialPlatforms,
   initialStep,
   signedInUser,
 }: OrderWizardProps) {
   const router = useRouter();
+  const hasEstimatorPrefill = Boolean(
+    initialBudget || initialDeadline || initialFeatures || initialSubcategory,
+  );
   const [draft, setDraft] = useState<WizardDraft>(() =>
     createInitialDraft({
       category: initialCategory,
+      subcategory: initialSubcategory,
+      budget: initialBudget,
+      deadline: initialDeadline,
+      priority: initialPriority,
+      features: initialFeatures,
+      platforms: initialPlatforms,
       email: signedInUser?.email,
       fullName: signedInUser?.fullName,
       whatsapp: signedInUser?.whatsapp,
@@ -205,7 +247,7 @@ export function OrderWizard({
             if (initialStep && initialStep >= 1 && initialStep <= 5) {
               merged.step = initialStep;
               setDraft(merged);
-            } else {
+            } else if (!hasEstimatorPrefill) {
               setSavedDraftCandidate(merged);
               setHasSavedDraftPrompt(true);
             }
@@ -218,7 +260,7 @@ export function OrderWizard({
       }
     }, 0);
     return () => clearTimeout(timer);
-  }, [initialCategory, initialStep, signedInUser]);
+  }, [hasEstimatorPrefill, initialCategory, initialStep, signedInUser]);
 
   // Autosave draft whenever state changes after hydration
   useEffect(() => {

@@ -5,6 +5,7 @@ import {
   upsertNotificationPreferences,
 } from "@/lib/project-orders/notifications";
 import { getUserProfile, upsertUserProfile } from "@/lib/project-orders/service";
+import { updatePublicDeveloperProfile } from "@/lib/developer-profile";
 import { updateProfileSchema } from "@/lib/project-orders/validation";
 
 export const runtime = "nodejs";
@@ -48,6 +49,34 @@ export async function PUT(req: NextRequest) {
   }
 
   const d = parsed.data;
+  const rawObj = body as Record<string, unknown>;
+  const hasPublicFields =
+    "username" in rawObj ||
+    "headline" in rawObj ||
+    "bio" in rawObj ||
+    "githubUrl" in rawObj ||
+    "websiteUrl" in rawObj ||
+    "publicProfileEnabled" in rawObj ||
+    "featuredStackSlugs" in rawObj;
+
+  if (hasPublicFields) {
+    const pubRes = await updatePublicDeveloperProfile(user.id, {
+      username: typeof rawObj.username === "string" ? rawObj.username : undefined,
+      headline: typeof rawObj.headline === "string" ? rawObj.headline : undefined,
+      bio: typeof rawObj.bio === "string" ? rawObj.bio : undefined,
+      githubUrl: typeof rawObj.githubUrl === "string" ? rawObj.githubUrl : undefined,
+      websiteUrl: typeof rawObj.websiteUrl === "string" ? rawObj.websiteUrl : undefined,
+      publicProfileEnabled:
+        typeof rawObj.publicProfileEnabled === "boolean" ? rawObj.publicProfileEnabled : undefined,
+      featuredStackSlugs: Array.isArray(rawObj.featuredStackSlugs)
+        ? rawObj.featuredStackSlugs.filter((s): s is string => typeof s === "string")
+        : undefined,
+    });
+    if (!pubRes.ok) {
+      return NextResponse.json({ error: pubRes.error }, { status: 400 });
+    }
+  }
+
   const [profile, preferences] = await Promise.all([
     upsertUserProfile(user.id, {
       fullName: d.fullName,

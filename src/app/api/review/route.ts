@@ -1,7 +1,10 @@
 import { NextRequest } from "next/server";
 import { randomBytes } from "crypto";
 import { getSessionUser } from "@/lib/auth";
+import { authenticateApiKey } from "@/lib/api-keys";
 import { reviewCode, llmReviewEnabled } from "@/lib/ai-review";
+import { saveAiReviewHistory } from "@/lib/ai-review-history";
+import { getUserAccess } from "@/lib/entitlements";
 import { checkReviewQuota, recordUsage } from "@/lib/quota";
 import { clientIp, rateLimitPersistent } from "@/lib/rate-limit";
 import { isAiReviewEnabled } from "@/lib/settings";
@@ -61,6 +64,7 @@ export async function POST(req: NextRequest) {
     mode?: "code" | "diff";
     language?: string;
     focus?: string;
+    saveHistory?: boolean;
   };
   try {
     const parsed: unknown = await req.json();
@@ -97,7 +101,9 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "code-too-short" }, { status: 400 });
   }
 
-  const user = await getSessionUser();
+  const user =
+    (await getSessionUser()) ??
+    (await authenticateApiKey(req.headers.get("authorization")));
 
   // Cookie anon id (untuk kuota tanpa login).
   const existingAnon = req.cookies.get(ANON_COOKIE)?.value;
@@ -134,8 +140,28 @@ export async function POST(req: NextRequest) {
     .join(" ")
     .slice(0, 240);
 
-  const result = await reviewCode(code, (body.language ?? "").slice(0, 40), combinedFocus);
+  const mode = body.mode === "diff" ? "diff" : "code";
+  const lang = (body.language ?? "typescript").slice(0, 40) || "typescript";
+  const result = await reviewCode(code, lang, combinedFocus);
   await recordUsage({ userId: user?.id ?? undefined, anonId: anonId ?? undefined, kind: "review" });
+
+  let reviewId: string | undefined;
+  if (user && body.saveHistory !== false) {
+    try {
+      const access = await getUserAccess(user.id);
+      const saved = await saveAiReviewHistory({
+        userId: user.id,
+        language: lang,
+        mode,
+        codeSnippet: code,
+        result,
+        isPro: access.tier === "pro",
+      });
+      reviewId = saved.id;
+    } catch {
+      // non-fatal
+    }
+  }
 
   const headers = new Headers();
   if (anonId && !existingAnon) {
@@ -147,6 +173,7 @@ export async function POST(req: NextRequest) {
   return Response.json(
     {
       ...result,
+      reviewId,
       fetchedCode: body.sourceUrl ? code : undefined,
       engine: llmReviewEnabled() ? result.engine : "heuristic",
       quota: { ...quota, used: quota.used + 1 },

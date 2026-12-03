@@ -242,7 +242,85 @@ export const PROJECT_ORDER_DDL = [
     web_push_enabled integer DEFAULT 0 NOT NULL,
     updated_at integer NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS project_order_payments (
+    id text PRIMARY KEY NOT NULL,
+    order_id text NOT NULL REFERENCES project_orders(id) ON DELETE CASCADE,
+    quotation_id text REFERENCES project_quotations(id) ON DELETE SET NULL,
+    invoice_no text NOT NULL,
+    stage text DEFAULT 'dp' NOT NULL,
+    amount_idr integer NOT NULL,
+    status text DEFAULT 'pending' NOT NULL,
+    provider text DEFAULT 'doku' NOT NULL,
+    payment_url text,
+    paid_at integer,
+    provider_payload text,
+    created_at integer NOT NULL,
+    updated_at integer NOT NULL
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS project_order_payments_invoice_unique ON project_order_payments (invoice_no)`,
+  `CREATE INDEX IF NOT EXISTS project_order_payments_order_idx ON project_order_payments (order_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS project_milestones (
+    id text PRIMARY KEY NOT NULL,
+    order_id text NOT NULL REFERENCES project_orders(id) ON DELETE CASCADE,
+    title text NOT NULL,
+    description text DEFAULT '' NOT NULL,
+    status text DEFAULT 'pending' NOT NULL,
+    staging_url text DEFAULT '' NOT NULL,
+    deliverable_notes text DEFAULT '' NOT NULL,
+    progress_percent integer DEFAULT 0 NOT NULL,
+    sort_order integer DEFAULT 0 NOT NULL,
+    due_date integer,
+    completed_at integer,
+    created_at integer NOT NULL,
+    updated_at integer NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS project_milestones_order_idx ON project_milestones (order_id, sort_order)`,
+  `CREATE TABLE IF NOT EXISTS project_testimonials (
+    id text PRIMARY KEY NOT NULL,
+    order_id text NOT NULL REFERENCES project_orders(id) ON DELETE CASCADE,
+    user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    rating integer NOT NULL,
+    quote text NOT NULL,
+    author_name text NOT NULL,
+    author_role text DEFAULT '' NOT NULL,
+    company_name text DEFAULT '' NOT NULL,
+    project_title text DEFAULT '' NOT NULL,
+    service_category text DEFAULT 'new_project' NOT NULL,
+    approved integer DEFAULT 0 NOT NULL,
+    featured integer DEFAULT 0 NOT NULL,
+    created_at integer NOT NULL
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS project_testimonials_order_unique ON project_testimonials (order_id)`,
+  `CREATE INDEX IF NOT EXISTS project_testimonials_approved_idx ON project_testimonials (approved, created_at)`,
 ];
+
+async function ensureColumns(): Promise<void> {
+  const poCols = await dbClient.execute(`PRAGMA table_info(project_orders)`);
+  const poNames = new Set(poCols.rows.map((r) => String(r.name)));
+  if (!poNames.has("revisions_used")) {
+    await dbClient.execute(`ALTER TABLE project_orders ADD COLUMN revisions_used integer DEFAULT 0 NOT NULL`);
+  }
+
+  const upCols = await dbClient.execute(`PRAGMA table_info(user_profiles)`);
+  const upNames = new Set(upCols.rows.map((r) => String(r.name)));
+  const upAdditions: [string, string][] = [
+    ["username", `ALTER TABLE user_profiles ADD COLUMN username text`],
+    ["headline", `ALTER TABLE user_profiles ADD COLUMN headline text DEFAULT '' NOT NULL`],
+    ["bio", `ALTER TABLE user_profiles ADD COLUMN bio text DEFAULT '' NOT NULL`],
+    ["github_url", `ALTER TABLE user_profiles ADD COLUMN github_url text DEFAULT '' NOT NULL`],
+    ["website_url", `ALTER TABLE user_profiles ADD COLUMN website_url text DEFAULT '' NOT NULL`],
+    ["public_profile_enabled", `ALTER TABLE user_profiles ADD COLUMN public_profile_enabled integer DEFAULT 0 NOT NULL`],
+    ["featured_stack_slugs", `ALTER TABLE user_profiles ADD COLUMN featured_stack_slugs text DEFAULT '[]' NOT NULL`],
+  ];
+  for (const [col, ddl] of upAdditions) {
+    if (!upNames.has(col)) {
+      await dbClient.execute(ddl);
+    }
+  }
+  await dbClient.execute(
+    `CREATE UNIQUE INDEX IF NOT EXISTS user_profiles_username_unique ON user_profiles (username)`,
+  );
+}
 
 let projectOrderSchemaReady: Promise<void> | null = null;
 
@@ -257,6 +335,7 @@ export async function ensureProjectOrderSchema(): Promise<void> {
       for (const stmt of PROJECT_ORDER_DDL) {
         await dbClient.execute(stmt);
       }
+      await ensureColumns();
     })().catch((err) => {
       projectOrderSchemaReady = null;
       throw err;

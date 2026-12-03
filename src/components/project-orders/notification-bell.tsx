@@ -82,6 +82,21 @@ export function NotificationBell({ signedIn }: { signedIn: boolean }) {
         if (!notif.readAt) {
           setUnreadCount((c) => c + 1);
         }
+        if (
+          typeof window !== "undefined" &&
+          "Notification" in window &&
+          Notification.permission === "granted" &&
+          document.hidden
+        ) {
+          const browserNotif = new Notification(notif.title, {
+            body: notif.body || undefined,
+            icon: "/icon-192.png",
+          });
+          browserNotif.onclick = () => {
+            window.focus();
+            if (notif.link) window.location.href = notif.link;
+          };
+        }
       } catch {
         // ignore
       }

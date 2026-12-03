@@ -12,6 +12,8 @@ import { TEMPLATES } from "@/data/templates";
 import { signOutAction } from "@/app/login/actions";
 import { TemplateDownloadButton } from "@/app/templates/[slug]/download-button";
 import { InviteForm, RemoveSeatButton, TeamRenameControl } from "./invite-form";
+import { AffiliatePanel } from "@/components/affiliate-panel";
+import { ApiKeysPanel } from "@/components/api-keys-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -267,6 +269,9 @@ export default async function AccountPage() {
           </ul>
         </section>
       )}
+
+      <AffiliatePanel />
+      <ApiKeysPanel />
     </div>
   );
 }

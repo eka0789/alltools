@@ -5,10 +5,12 @@ import { ensureProjectOrderSchema } from "@/db/ensure-project-order-schema";
 import {
   notificationPreferences,
   userNotifications,
+  userProfiles,
   type NotificationPreference,
   type UserNotification,
 } from "@/db/schema";
 import { actionButton, emailConfigured, emailShell, escapeHtml, sendEmail, siteUrl } from "@/lib/email";
+import { sendWhatsappMessage, whatsappConfigured } from "@/lib/whatsapp";
 import { emitUserNotification } from "./realtime";
 
 export interface ClientNotifyInput {
@@ -21,6 +23,7 @@ export interface ClientNotifyInput {
   idempotencyKey?: string | null;
   sendEmailCopy?: boolean;
   recipientEmail?: string | null;
+  recipientWhatsapp?: string | null;
 }
 
 async function sendEmailWithRetry(
@@ -158,6 +161,25 @@ export async function notifyClient(input: ClientNotifyInput): Promise<UserNotifi
         `[AktifKoding] ${input.title}`,
         html,
       ).catch(() => undefined);
+    }
+
+    if (prefs.whatsappEnabled && whatsappConfigured()) {
+      let waPhone = input.recipientWhatsapp?.trim() ?? "";
+      if (!waPhone) {
+        const profileRows = await db
+          .select({ whatsapp: userProfiles.whatsapp })
+          .from(userProfiles)
+          .where(eq(userProfiles.userId, input.userId))
+          .limit(1);
+        waPhone = profileRows[0]?.whatsapp ?? "";
+      }
+      if (waPhone) {
+        const targetUrl = input.link
+          ? `${siteUrl()}${input.link.startsWith("/") ? input.link : `/${input.link}`}`
+          : `${siteUrl()}/dashboard`;
+        const waText = `[AktifKoding] ${input.title}\n${input.body ? `${input.body}\n` : ""}${targetUrl}`;
+        void sendWhatsappMessage({ to: waPhone, text: waText }).catch(() => undefined);
+      }
     }
 
     return insertedRow ?? null;
