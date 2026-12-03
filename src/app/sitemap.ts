@@ -55,6 +55,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/generators/regex`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.7 },
     { url: `${base}/generators/cron`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.7 },
     { url: `${base}/generators/devtools`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${base}/generators/repo-audit`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${base}/snippets`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.75 },
     { url: `${base}/order`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.8 },
     { url: `${base}/portfolio`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.7 },
     { url: `${base}/guides`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.75 },

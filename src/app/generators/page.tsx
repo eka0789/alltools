@@ -6,6 +6,7 @@ import {
   Database,
   FileCode2,
   FileCog,
+  FolderGit2,
   KeyRound,
   Regex,
   Rocket,
@@ -70,6 +71,12 @@ const MICRO_TOOLS = [
     icon: KeyRound,
     title: "Quick DevTools Suite",
     desc: "JWT Decoder aman tanpa kirim ke server, .env validator, SQL formatter, Base64/URL encoder, dan UUID v4.",
+  },
+  {
+    href: "/generators/repo-audit",
+    icon: FolderGit2,
+    title: "Audit package.json & Repo",
+    desc: "Deteksi library usang, dependensi ganda, serta kelengkapan CI/Docker beserta rekomendasi tools pengganti.",
   },
 ];
 

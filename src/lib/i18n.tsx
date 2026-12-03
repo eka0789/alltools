@@ -25,6 +25,8 @@ const DICTIONARY: Record<string, { id: string; en: string }> = {
   "more.glossary_desc": { id: "Istilah developer praktis", en: "Developer terms explained" },
   "more.guides": { id: "Panduan Teknis", en: "Technical Guides" },
   "more.guides_desc": { id: "Artikel & arsitektur web", en: "Engineering & architecture guides" },
+  "more.snippets": { id: "Code Snippets & AI Rules", en: "Code Snippets & AI Rules" },
+  "more.snippets_desc": { id: "Snippet & .cursorrules siap salin", en: "Verified snippets & AI rules" },
   "more.portfolio": { id: "Portofolio", en: "Portfolio" },
   "more.portfolio_desc": { id: "Studi kasus & testimoni", en: "Case studies & client reviews" },
   "more.affiliates": { id: "Affiliate", en: "Affiliates" },

@@ -6,9 +6,11 @@ import {
   CheckCircle2,
   Download,
   ExternalLink,
+  FileCheck2,
   FileText,
   Link2,
   MessageSquare,
+  ShieldCheck,
   UserCheck,
 } from "lucide-react";
 import { getSessionUser } from "@/lib/auth";
@@ -210,6 +212,41 @@ export default async function ClientOrderDetailPage({
         quotations={quotations}
         isCustomer
       />
+
+      {/* Legal Documents (SPK/NDA & BAST) */}
+      {(approvedQuotation || order.approvedBudgetIdr !== null || order.status === "completed") && (
+        <section className="card flex flex-wrap items-center justify-between gap-3 p-5">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-semibold">
+              <ShieldCheck className="h-4 w-4 text-accent" />
+              Dokumen Legal &amp; Serah Terima (PDF)
+            </h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Cetak atau simpan sebagai PDF untuk arsip perusahaan Anda.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 text-xs">
+            {(approvedQuotation || order.approvedBudgetIdr !== null) && (
+              <Link
+                href={`/dashboard/orders/${order.id}/documents?type=spk`}
+                className="btn-secondary !py-1.5"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                SPK &amp; NDA Ringkas
+              </Link>
+            )}
+            {order.status === "completed" && (
+              <Link
+                href={`/dashboard/orders/${order.id}/documents?type=bast`}
+                className="btn-primary !py-1.5"
+              >
+                <FileCheck2 className="h-3.5 w-3.5" />
+                Berita Acara Serah Terima (BAST)
+              </Link>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* DOKU Payment & Project Invoice */}
       <PaymentPanel

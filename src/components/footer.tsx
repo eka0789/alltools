@@ -63,6 +63,8 @@ export function Footer() {
               <li><Link href="/generators/regex" className="text-muted-foreground hover:text-foreground">Regex Tester</Link></li>
               <li><Link href="/generators/cron" className="text-muted-foreground hover:text-foreground">Cron Builder</Link></li>
               <li><Link href="/generators/devtools" className="text-muted-foreground hover:text-foreground">Quick DevTools (JWT/.env)</Link></li>
+              <li><Link href="/generators/repo-audit" className="text-muted-foreground hover:text-foreground">Audit package.json &amp; Repo</Link></li>
+              <li><Link href="/snippets" className="text-muted-foreground hover:text-foreground">Code Snippets &amp; AI Rules</Link></li>
               <li><Link href="/guides" className="text-muted-foreground hover:text-foreground">Technical Guides</Link></li>
               <li><Link href="/portfolio" className="text-muted-foreground hover:text-foreground">Portfolio &amp; Case Studies</Link></li>
               <li><Link href="/ai-review" className="text-muted-foreground hover:text-foreground">AI Code Review</Link></li>

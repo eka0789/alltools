@@ -6,6 +6,9 @@ import { describeCronId, getNextCronRuns } from "@/lib/generators/cron";
 import { decodeJwt, formatSqlBasic, validateEnvText } from "@/lib/generators/quick-utils";
 import { calculateProjectEstimate } from "@/lib/project-orders/estimator";
 import { normalizeIndonesianPhone } from "@/lib/whatsapp";
+import { buildProjectBlueprint } from "@/lib/chat/project-advisor";
+import { auditPackageJson, parseGithubRepoUrl } from "@/lib/generators/repo-audit";
+import { CODE_SNIPPETS } from "@/data/snippets";
 
 describe("Micro-Tools & Estimator Unit Tests", () => {
   it("generates TypeScript, Zod, and Drizzle schemas from JSON", () => {
@@ -120,5 +123,61 @@ describe("Micro-Tools & Estimator Unit Tests", () => {
     expect(normalizeIndonesianPhone("0812-3456-7890")).toBe("6281234567890");
     expect(normalizeIndonesianPhone("+62 813 9988 7766")).toBe("6281399887766");
     expect(normalizeIndonesianPhone("123")).toBeNull();
+  });
+
+  it("builds an AI Project Brief blueprint and prefilled /order/new URL", () => {
+    const bp = buildProjectBlueprint("SaaS booking klinik dengan pembayaran QRIS dan WhatsApp reminder");
+    expect(bp.category).toBe("new_project");
+    expect(bp.modules.some((m) => m.id === "payment")).toBe(true);
+    expect(bp.modules.some((m) => m.id === "realtime")).toBe(true);
+    expect(bp.catalogTools.length).toBeGreaterThan(0);
+    expect(bp.orderHref.startsWith("/order/new?")).toBe(true);
+    expect(bp.orderHref).toContain("budget=");
+    expect(bp.orderHref).toContain("projectName=");
+  });
+
+  it("audits package.json for deprecated/overlapping deps and parses GitHub URLs", () => {
+    expect(parseGithubRepoUrl("https://github.com/vercel/next.js")).toEqual({
+      owner: "vercel",
+      repo: "next.js",
+    });
+    expect(parseGithubRepoUrl("https://evil.example.com/vercel/next.js")).toBeNull();
+
+    const audit = auditPackageJson(
+      JSON.stringify({
+        name: "demo-legacy",
+        version: "1.0.0",
+        dependencies: {
+          moment: "^2.29.4",
+          dayjs: "^1.11.10",
+          request: "^2.88.0",
+        },
+        devDependencies: {
+          tslint: "^6.1.3",
+        },
+      }),
+      {
+        fullName: "org/demo-legacy",
+        stars: 12,
+        defaultBranch: "main",
+        files: ["package.json", "README.md"],
+      },
+    );
+
+    expect(audit.ok).toBe(true);
+    if (audit.ok) {
+      expect(audit.report.score).toBeLessThan(70);
+      expect(audit.report.findings.some((f) => f.category === "deprecated")).toBe(true);
+      expect(audit.report.findings.some((f) => f.category === "duplicate")).toBe(true);
+      expect(audit.report.repoMeta?.hasCiWorkflow).toBe(false);
+    }
+  });
+
+  it("provides verified non-empty code snippets & AI rules", () => {
+    expect(CODE_SNIPPETS.length).toBeGreaterThanOrEqual(7);
+    for (const s of CODE_SNIPPETS) {
+      expect(s.code.trim().length).toBeGreaterThan(50);
+      expect(s.filename.length).toBeGreaterThan(2);
+    }
   });
 });

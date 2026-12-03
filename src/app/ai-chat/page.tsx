@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getCatalog } from "@/lib/data";
-import { ChatPanel } from "@/components/chat/chat-panel";
+import { AiChatWorkspace } from "@/components/chat/ai-chat-workspace";
 import { Compass, GraduationCap, Layers } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -66,29 +66,8 @@ export default function AiChatPage() {
         </div>
       </section>
 
-      {/* chat */}
-      <section className="card mt-8 overflow-hidden shadow-xl shadow-black/5">
-        <div className="flex items-center justify-between gap-3 border-b border-border bg-gradient-to-r from-accent to-accent-hover px-5 py-3.5 text-accent-foreground">
-          <div className="flex items-center gap-2.5">
-            <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white/15">
-              ✨
-              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-accent bg-success" />
-            </span>
-            <div>
-              <p className="text-sm font-semibold leading-tight">DevDict AI</p>
-              <p className="text-[11px] leading-tight text-accent-foreground/80">
-                Developer Dictionary Assistant · Online
-              </p>
-            </div>
-          </div>
-          <span className="hidden text-[11px] text-accent-foreground/70 sm:block">
-            Bilingual · Bahasa Indonesia &amp; English
-          </span>
-        </div>
-        <div className="h-[68vh] min-h-[460px]">
-          <ChatPanel variant="page" />
-        </div>
-      </section>
+      {/* chat & project advisor */}
+      <AiChatWorkspace />
 
       {/* features */}
       <section className="mt-10">

@@ -21,6 +21,10 @@ export default async function NewOrderPage({
   const sp = await searchParams;
   const category = typeof sp.category === "string" ? sp.category : undefined;
   const subcategory = typeof sp.subcategory === "string" ? sp.subcategory : undefined;
+  const projectName = typeof sp.projectName === "string" ? sp.projectName : undefined;
+  const shortDescription =
+    typeof sp.shortDescription === "string" ? sp.shortDescription : undefined;
+  const desiredTechStack = typeof sp.techStack === "string" ? sp.techStack : undefined;
   const budgetRaw = typeof sp.budget === "string" ? Number.parseInt(sp.budget, 10) : undefined;
   const budget = typeof budgetRaw === "number" && Number.isFinite(budgetRaw) ? budgetRaw : undefined;
   const deadline = typeof sp.deadline === "string" ? sp.deadline : undefined;
@@ -61,6 +65,9 @@ export default async function NewOrderPage({
       <OrderWizard
         initialCategory={category}
         initialSubcategory={subcategory}
+        initialProjectName={projectName}
+        initialShortDescription={shortDescription}
+        initialDesiredTechStack={desiredTechStack}
         initialBudget={budget}
         initialDeadline={deadline}
         initialPriority={priority}

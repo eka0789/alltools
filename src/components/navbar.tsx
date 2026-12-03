@@ -23,6 +23,7 @@ const PRIMARY_LINKS = [
 
 const MORE_LINKS = [
   { href: "/guides", labelKey: "more.guides", descKey: "more.guides_desc" },
+  { href: "/snippets", labelKey: "more.snippets", descKey: "more.snippets_desc" },
   { href: "/portfolio", labelKey: "more.portfolio", descKey: "more.portfolio_desc" },
   { href: "/collections", labelKey: "more.collections", descKey: "more.collections_desc" },
   { href: "/stacks", labelKey: "more.stacks", descKey: "more.stacks_desc" },

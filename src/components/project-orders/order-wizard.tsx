@@ -79,6 +79,9 @@ interface WizardDraft {
 function createInitialDraft(prefill?: {
   category?: string;
   subcategory?: string;
+  projectName?: string;
+  shortDescription?: string;
+  desiredTechStack?: string;
   budget?: number;
   deadline?: string;
   priority?: string;
@@ -113,13 +116,13 @@ function createInitialDraft(prefill?: {
     step: 1,
     serviceCategory: validCat,
     serviceSubcategory: prefill?.subcategory || catDef?.subcategories[0] || "",
-    projectName: "",
-    shortDescription: "",
+    projectName: prefill?.projectName ?? "",
+    shortDescription: prefill?.shortDescription ?? "",
     detailedRequirements: "",
     currentProblems: "",
     targetUsers: "",
     currentTechStack: "",
-    desiredTechStack: "",
+    desiredTechStack: prefill?.desiredTechStack ?? "",
     platforms: validPlatforms.length > 0 ? validPlatforms : ["Web"],
     keyFeatures: prefill?.features ?? "",
     expectedOutput: "",
@@ -159,6 +162,9 @@ const STEP_LABELS = [
 interface OrderWizardProps {
   initialCategory?: string;
   initialSubcategory?: string;
+  initialProjectName?: string;
+  initialShortDescription?: string;
+  initialDesiredTechStack?: string;
   initialBudget?: number;
   initialDeadline?: string;
   initialPriority?: string;
@@ -177,6 +183,9 @@ interface OrderWizardProps {
 export function OrderWizard({
   initialCategory,
   initialSubcategory,
+  initialProjectName,
+  initialShortDescription,
+  initialDesiredTechStack,
   initialBudget,
   initialDeadline,
   initialPriority,
@@ -187,12 +196,20 @@ export function OrderWizard({
 }: OrderWizardProps) {
   const router = useRouter();
   const hasEstimatorPrefill = Boolean(
-    initialBudget || initialDeadline || initialFeatures || initialSubcategory,
+    initialBudget ||
+      initialDeadline ||
+      initialFeatures ||
+      initialSubcategory ||
+      initialProjectName ||
+      initialShortDescription,
   );
   const [draft, setDraft] = useState<WizardDraft>(() =>
     createInitialDraft({
       category: initialCategory,
       subcategory: initialSubcategory,
+      projectName: initialProjectName,
+      shortDescription: initialShortDescription,
+      desiredTechStack: initialDesiredTechStack,
       budget: initialBudget,
       deadline: initialDeadline,
       priority: initialPriority,

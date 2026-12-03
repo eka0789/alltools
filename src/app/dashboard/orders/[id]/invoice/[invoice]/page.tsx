@@ -157,6 +157,28 @@ export default async function ProjectOrderInvoicePage({
           </p>
         </div>
       </article>
+
+      <div className="card mt-6 flex flex-wrap items-center justify-between gap-3 p-4 text-xs print:hidden">
+        <span className="font-medium text-muted-foreground">
+          Dokumen Legal Proyek #{order.orderNumber}
+        </span>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`/dashboard/orders/${order.id}/documents?type=spk`}
+            className="btn-secondary !px-3 !py-1.5 text-xs"
+          >
+            Unduh SPK &amp; NDA
+          </Link>
+          {order.status === "completed" && (
+            <Link
+              href={`/dashboard/orders/${order.id}/documents?type=bast`}
+              className="btn-primary !px-3 !py-1.5 text-xs"
+            >
+              Unduh BAST (PDF)
+            </Link>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
