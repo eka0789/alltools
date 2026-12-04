@@ -173,6 +173,40 @@ export function llmReviewEnabled(): boolean {
   return API_KEY !== "";
 }
 
+/**
+ * Parse a chat-completions body. Some OpenAI-compatible relays answer with
+ * `Content-Type: application/json` but append an SSE terminator
+ * (`data: [DONE]`) after the JSON object, which makes `res.json()` throw and
+ * silently drops the review to the heuristic engine. Accept both shapes.
+ */
+export function parseChatCompletion(raw: string): unknown {
+  const trimmed = raw.trim();
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    const frames = trimmed.split(/\r?\n/).filter((line) => line.startsWith("data:"));
+    for (let i = frames.length - 1; i >= 0; i--) {
+      const payload = frames[i].replace(/^data:\s*/, "").trim();
+      if (!payload || payload === "[DONE]") continue;
+      try {
+        return JSON.parse(payload);
+      } catch {
+        // keep scanning earlier frames
+      }
+    }
+    const start = trimmed.indexOf("{");
+    const end = trimmed.lastIndexOf("}");
+    if (start >= 0 && end > start) {
+      try {
+        return JSON.parse(trimmed.slice(start, end + 1));
+      } catch {
+        // fall through
+      }
+    }
+    throw new Error("unparseable chat completion body");
+  }
+}
+
 const MAX_CODE_CHARS = 20_000;
 
 export async function llmReview(
@@ -217,7 +251,9 @@ export async function llmReview(
       }),
     });
     if (!res.ok) return null;
-    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+    const data = parseChatCompletion(await res.text()) as {
+      choices?: { message?: { content?: string } }[];
+    };
     const raw = data.choices?.[0]?.message?.content?.trim();
     if (!raw) return null;
     const jsonText = raw.replace(/^```(?:json)?/m, "").replace(/```$/m, "").trim();
