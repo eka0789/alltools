@@ -6,8 +6,10 @@ import {
   BarChart3,
   CheckCircle2,
   Clock,
+  Eye,
   Flag,
   FolderKanban,
+  Globe,
   HeartPulse,
   Inbox,
   Mail,
@@ -46,6 +48,10 @@ import {
 } from "@/db/schema";
 import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { trendingQueries, noResultQueries } from "@/lib/search-analytics";
+import {
+  emptySiteVisitorSummary,
+  getSiteVisitorSummary,
+} from "@/lib/site-analytics";
 import { formatIdr, getProduct } from "@/lib/products";
 import { getAdminProjectOrderDashboardSummary } from "@/lib/project-orders/service";
 import { formatRupiah } from "@/lib/project-orders/validation";
@@ -195,6 +201,7 @@ export default async function AdminPage({
   let confirmedSubscriberCount = 0;
   let allCoupons: Coupon[] = [];
   let couponStats: { code: string; uses: number; revenue: number }[] = [];
+  let visitorSummary = emptySiteVisitorSummary();
   let projectOrderSummary: Awaited<ReturnType<typeof getAdminProjectOrderDashboardSummary>> = {
     total: 0,
     pendingReview: 0,
@@ -227,6 +234,12 @@ export default async function AdminPage({
       zeroResult = await noResultQueries(30, 10);
     } catch {
       // tables missing / db unavailable — dashboard stays up
+    }
+
+    try {
+      visitorSummary = await getSiteVisitorSummary(30, 8);
+    } catch {
+      // visitor tables unavailable — dashboard stays up
     }
 
     if (canBilling) {
@@ -417,6 +430,52 @@ export default async function AdminPage({
           href="/admin/feedback"
           hint="Tindak lanjuti laporan →"
         />
+      </div>
+
+      {/* Site Visitor Traffic overview for aktifkoding.biz.id */}
+      <div className="mt-6">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-sm font-semibold">
+            <Globe className="h-4 w-4 text-accent" />
+            Pengunjung Situs (aktifkoding.biz.id)
+          </h2>
+          <Link
+            href="/admin/analytics"
+            className="text-xs font-medium text-accent hover:underline"
+          >
+            Detail grafik &amp; halaman populer →
+          </Link>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard
+            icon={<Users className="h-4 w-4" />}
+            label="Pengunjung Hari Ini"
+            value={visitorSummary.today.visitors.toLocaleString()}
+            href="/admin/analytics?days=7"
+            hint={`${visitorSummary.today.pageviews.toLocaleString()} tayangan halaman hari ini →`}
+          />
+          <StatCard
+            icon={<Users className="h-4 w-4" />}
+            label="Pengunjung 7 Hari"
+            value={visitorSummary.last7Days.visitors.toLocaleString()}
+            href="/admin/analytics?days=7"
+            hint={`${visitorSummary.last7Days.pageviews.toLocaleString()} tayangan halaman →`}
+          />
+          <StatCard
+            icon={<Users className="h-4 w-4" />}
+            label="Pengunjung 30 Hari"
+            value={visitorSummary.rangeDays.visitors.toLocaleString()}
+            href="/admin/analytics?days=30"
+            hint={`${visitorSummary.rangeDays.pageviews.toLocaleString()} tayangan halaman →`}
+          />
+          <StatCard
+            icon={<Eye className="h-4 w-4" />}
+            label="Total Page Views"
+            value={visitorSummary.allTime.pageviews.toLocaleString()}
+            href="/admin/analytics?days=90"
+            hint={`${visitorSummary.allTime.visitors.toLocaleString()} kunjungan unik harian (all-time) →`}
+          />
+        </div>
       </div>
 
       {/* Monetization & Growth overview */}

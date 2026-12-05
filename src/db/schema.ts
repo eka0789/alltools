@@ -512,6 +512,37 @@ export const toolImpressions = sqliteTable(
   (t) => [primaryKey({ columns: [t.slug, t.day] })],
 );
 
+// Daily site-wide traffic totals across public pages on aktifkoding.biz.id.
+export const siteDailyStats = sqliteTable("site_daily_stats", {
+  day: text("day").primaryKey(), // YYYY-MM-DD (UTC)
+  pageviews: integer("pageviews").notNull().default(0),
+  uniqueVisitors: integer("unique_visitors").notNull().default(0),
+});
+
+// Privacy-preserving daily visitor deduplication (day-scoped SHA-256 hash).
+export const siteDailyVisitors = sqliteTable(
+  "site_daily_visitors",
+  {
+    day: text("day").notNull(), // YYYY-MM-DD (UTC)
+    visitorHash: text("visitor_hash").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.visitorHash] })],
+);
+
+// Daily pageview counts per normalized public path (e.g. "/", "/tools").
+export const sitePageViews = sqliteTable(
+  "site_page_views",
+  {
+    path: text("path").notNull(),
+    day: text("day").notNull(), // YYYY-MM-DD (UTC)
+    views: integer("views").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.path, t.day] })],
+);
+
+export type SiteDailyStat = typeof siteDailyStats.$inferSelect;
+export type SitePageView = typeof sitePageViews.$inferSelect;
+
 // Marketing campaigns sent from the admin. Body is plain text rendered inside
 // the shared email shell; optional CTA gets click tracking. Opens/clicks land
 // in email_events.

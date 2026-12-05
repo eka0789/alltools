@@ -5,6 +5,10 @@ import { db, DB_ACTIVE } from "@/db/client";
 import { orders, searchQueries, submissions, toolClicks, toolImpressions } from "@/db/schema";
 import { getAdminIdentity, roleCan } from "@/lib/admin";
 import { noResultQueries, trendingQueries } from "@/lib/search-analytics";
+import {
+  emptySiteVisitorSummary,
+  getSiteVisitorSummary,
+} from "@/lib/site-analytics";
 import { getCatalog } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
@@ -79,9 +83,10 @@ export default async function AnalyticsPage({
   const days = RANGES.includes(Number(sp.days)) ? Number(sp.days) : 30;
   const since = sinceFor(days);
 
-  const [top, zero] = await Promise.all([
+  const [top, zero, visitorSummary] = await Promise.all([
     trendingQueries(days, 50),
     noResultQueries(days, 50),
+    getSiteVisitorSummary(days, 15).catch(() => emptySiteVisitorSummary()),
   ]);
 
   const catalog = getCatalog();
@@ -230,7 +235,107 @@ export default async function AnalyticsPage({
         ))}
       </div>
 
-      <div className="mt-5 grid gap-4 sm:grid-cols-3">
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="card p-4">
+          <p className="text-xs uppercase tracking-wider text-muted-foreground">
+            Pengunjung Unik ({days} hari)
+          </p>
+          <p className="mt-1 text-2xl font-bold text-accent">
+            {visitorSummary.rangeDays.visitors.toLocaleString()}
+          </p>
+          <p className="text-[10px] text-muted-foreground">
+            Hari ini: {visitorSummary.today.visitors.toLocaleString()} · 7 hari:{" "}
+            {visitorSummary.last7Days.visitors.toLocaleString()}
+          </p>
+        </div>
+        <div className="card p-4">
+          <p className="text-xs uppercase tracking-wider text-muted-foreground">
+            Page Views ({days} hari)
+          </p>
+          <p className="mt-1 text-2xl font-bold text-success">
+            {visitorSummary.rangeDays.pageviews.toLocaleString()}
+          </p>
+          <p className="text-[10px] text-muted-foreground">
+            Hari ini: {visitorSummary.today.pageviews.toLocaleString()} tayangan
+          </p>
+        </div>
+        <div className="card p-4">
+          <p className="text-xs uppercase tracking-wider text-muted-foreground">
+            Halaman / Pengunjung
+          </p>
+          <p className="mt-1 text-2xl font-bold">
+            {visitorSummary.rangeDays.visitors > 0
+              ? (visitorSummary.rangeDays.pageviews / visitorSummary.rangeDays.visitors).toFixed(1)
+              : "0.0"}
+          </p>
+          <p className="text-[10px] text-muted-foreground">
+            rata-rata dalam {days} hari
+          </p>
+        </div>
+        <div className="card p-4">
+          <p className="text-xs uppercase tracking-wider text-muted-foreground">
+            Total Views All-Time
+          </p>
+          <p className="mt-1 text-2xl font-bold">
+            {visitorSummary.allTime.pageviews.toLocaleString()}
+          </p>
+          <p className="text-[10px] text-muted-foreground">
+            {visitorSummary.allTime.visitors.toLocaleString()} kunjungan unik harian
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Bars
+          title="Pengunjung unik / hari (aktifkoding.biz.id)"
+          keys={keys}
+          data={visitorSummary.dailySeries.visitors}
+          tone="bg-accent"
+        />
+        <Bars
+          title="Page views / hari (aktifkoding.biz.id)"
+          keys={keys}
+          data={visitorSummary.dailySeries.pageviews}
+          tone="bg-success"
+        />
+      </div>
+
+      <div className="card mt-4 overflow-x-auto">
+        <div className="px-4 pt-4">
+          <h2 className="font-semibold">Halaman paling banyak dikunjungi ({days} hari)</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Hanya mencatat kunjungan halaman publik (traffic admin, bot, dan endpoint API dikecualikan).
+          </p>
+        </div>
+        <table className="mt-3 w-full text-left text-sm">
+          <thead>
+            <tr className="border-b border-border text-xs uppercase tracking-wider text-muted-foreground">
+              <th className="px-4 py-2">Path Halaman</th>
+              <th className="px-4 py-2 text-right">Tayangan (Views)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visitorSummary.topPages.length === 0 ? (
+              <tr>
+                <td colSpan={2} className="px-4 py-6 text-center text-sm text-muted-foreground">
+                  Belum ada data kunjungan halaman publik. Traffic otomatis tercatat saat pengunjung membuka situs.
+                </td>
+              </tr>
+            ) : (
+              visitorSummary.topPages.map((page) => (
+                <tr key={page.path} className="border-b border-border/60 last:border-b-0">
+                  <td className="px-4 py-2 font-mono text-xs">{page.path}</td>
+                  <td className="px-4 py-2 text-right font-semibold tabular-nums">
+                    {page.views.toLocaleString()}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <div className="card p-4">
           <p className="text-xs uppercase tracking-wider text-muted-foreground">Searches</p>
           <p className="mt-1 text-2xl font-bold">{totals.searches.toLocaleString()}</p>

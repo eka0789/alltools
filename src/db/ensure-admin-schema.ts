@@ -157,6 +157,22 @@ const ADMIN_DDL = [
     updated_at integer NOT NULL
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS glossary_terms_slug_unique ON glossary_terms (slug)`,
+  `CREATE TABLE IF NOT EXISTS site_daily_stats (
+    day text PRIMARY KEY NOT NULL,
+    pageviews integer DEFAULT 0 NOT NULL,
+    unique_visitors integer DEFAULT 0 NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS site_daily_visitors (
+    day text NOT NULL,
+    visitor_hash text NOT NULL,
+    PRIMARY KEY (day, visitor_hash)
+  )`,
+  `CREATE TABLE IF NOT EXISTS site_page_views (
+    path text NOT NULL,
+    day text NOT NULL,
+    views integer DEFAULT 0 NOT NULL,
+    PRIMARY KEY (path, day)
+  )`,
 ];
 
 let ready: Promise<void> | null = null;

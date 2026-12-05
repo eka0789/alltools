@@ -10,6 +10,7 @@ import { CompareTray } from "@/components/compare-tray";
 import { ServiceWorkerRegistration } from "@/components/sw-register";
 import { AccountSync } from "@/components/account-sync";
 import { Analytics } from "@/components/analytics";
+import { SiteVisitTracker } from "@/components/site-visit-tracker";
 import { ReferralTracker } from "@/components/referral-tracker";
 import { LanguageProvider } from "@/lib/i18n";
 
@@ -103,6 +104,7 @@ export default function RootLayout({
             <ChatWidget />
             <AccountSync />
             <ReferralTracker />
+            <SiteVisitTracker />
           </HideOnAdmin>
           <ServiceWorkerRegistration />
           <Analytics />
