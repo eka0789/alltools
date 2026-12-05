@@ -4,6 +4,8 @@ import { SearchBox } from "@/components/search-box";
 import { HeroVantaGlobe } from "@/components/hero-vanta-globe";
 import { RoughHighlight } from "@/components/rough-highlight";
 import { LottieFeature } from "@/components/lottie-feature";
+import { ScrollWordReveal } from "@/components/scroll-word-reveal";
+import { MotionCard } from "@/components/motion-card";
 import toolkitLoopAnimation from "@/data/lottie/toolkit-loop.json";
 import { ToolCard, ToolCardCompact } from "@/components/tool-card";
 import { CategoryIcon } from "@/components/category-icon";
@@ -45,7 +47,11 @@ function SectionHeading({
 }) {
   return (
     <div className="mb-4 flex items-center justify-between">
-      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+      <ScrollWordReveal
+        text={title}
+        as="h2"
+        className="text-lg font-semibold tracking-tight"
+      />
       {href && (
         <Link
           href={href}
@@ -171,50 +177,58 @@ export default function HomePage() {
             </Link>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Link href="/templates" className="card group flex flex-col p-4 transition-colors hover:border-accent/50">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold group-hover:text-accent">Project Templates</span>
-                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
-                  Free &amp; Pro
-                </span>
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                Production-ready Next.js SaaS, Express Clean Architecture, Admin Dashboard &amp; API starters with live file preview.
-              </p>
-            </Link>
-            <Link href="/generators/boilerplate" className="card group flex flex-col p-4 transition-colors hover:border-accent/50">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold group-hover:text-accent">Boilerplate Generator</span>
-                <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
-                  Free
-                </span>
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                Combine Next.js, Vite, Express, Hono, or FastAPI with Postgres/MySQL/SQLite, Auth &amp; Docker — download as ZIP.
-              </p>
-            </Link>
-            <Link href="/ai-review" className="card group flex flex-col p-4 transition-colors hover:border-accent/50">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold group-hover:text-accent">AI Code Review</span>
-                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
-                  3×/day Free
-                </span>
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                Detect security bugs, SQLi, XSS, performance issues with line numbers, copyable fixes &amp; Markdown reports.
-              </p>
-            </Link>
-            <Link href="/generators" className="card group flex flex-col p-4 transition-colors hover:border-accent/50">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold group-hover:text-accent">API Docs &amp; Deploy</span>
-                <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
-                  Browser-only
-                </span>
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                Generate OpenAPI 3.1 specs, Markdown API docs, Dockerfiles, Nginx/Caddy &amp; GitHub Actions locally.
-              </p>
-            </Link>
+            <MotionCard index={0} className="h-full">
+              <Link href="/templates" className="card group flex h-full flex-col p-4 transition-colors hover:border-accent/50 hover:shadow-md">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold group-hover:text-accent">Project Templates</span>
+                  <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
+                    Free &amp; Pro
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                  Production-ready Next.js SaaS, Express Clean Architecture, Admin Dashboard &amp; API starters with live file preview.
+                </p>
+              </Link>
+            </MotionCard>
+            <MotionCard index={1} className="h-full">
+              <Link href="/generators/boilerplate" className="card group flex h-full flex-col p-4 transition-colors hover:border-accent/50 hover:shadow-md">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold group-hover:text-accent">Boilerplate Generator</span>
+                  <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
+                    Free
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                  Combine Next.js, Vite, Express, Hono, or FastAPI with Postgres/MySQL/SQLite, Auth &amp; Docker — download as ZIP.
+                </p>
+              </Link>
+            </MotionCard>
+            <MotionCard index={2} className="h-full">
+              <Link href="/ai-review" className="card group flex h-full flex-col p-4 transition-colors hover:border-accent/50 hover:shadow-md">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold group-hover:text-accent">AI Code Review</span>
+                  <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
+                    3×/day Free
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                  Detect security bugs, SQLi, XSS, performance issues with line numbers, copyable fixes &amp; Markdown reports.
+                </p>
+              </Link>
+            </MotionCard>
+            <MotionCard index={3} className="h-full">
+              <Link href="/generators" className="card group flex h-full flex-col p-4 transition-colors hover:border-accent/50 hover:shadow-md">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold group-hover:text-accent">API Docs &amp; Deploy</span>
+                  <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
+                    Browser-only
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                  Generate OpenAPI 3.1 specs, Markdown API docs, Dockerfiles, Nginx/Caddy &amp; GitHub Actions locally.
+                </p>
+              </Link>
+            </MotionCard>
           </div>
         </div>
       </section>
@@ -232,8 +246,8 @@ export default function HomePage() {
             Ranked by the tools visitors actually open — weekly first.
           </p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {popular.map((tool) => (
-              <ToolCardCompact key={tool.slug} tool={tool} />
+            {popular.map((tool, index) => (
+              <ToolCardCompact key={tool.slug} tool={tool} index={index} />
             ))}
           </div>
         </section>
@@ -243,8 +257,8 @@ export default function HomePage() {
       <section className="mx-auto max-w-6xl px-4 py-12">
         <SectionHeading title="Editor's Picks" href="/tools" />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {featured.slice(0, 8).map((tool) => (
-            <ToolCard key={tool.slug} tool={tool} />
+          {featured.slice(0, 8).map((tool, index) => (
+            <ToolCard key={tool.slug} tool={tool} index={index} />
           ))}
         </div>
       </section>
@@ -257,8 +271,8 @@ export default function HomePage() {
           linkLabel="See all trending"
         />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {trending.map((tool) => (
-            <ToolCardCompact key={tool.slug} tool={tool} />
+          {trending.map((tool, index) => (
+            <ToolCardCompact key={tool.slug} tool={tool} index={index} />
           ))}
         </div>
       </section>
@@ -268,20 +282,21 @@ export default function HomePage() {
         <div className="mx-auto max-w-6xl px-4 py-12">
           <SectionHeading title="Browse Categories" href="/categories" />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-            {homeCats.map((cat) => (
-              <Link
-                key={cat.slug}
-                href={`/categories/${cat.slug}`}
-                className="card flex flex-col gap-2 p-4 transition-colors hover:border-accent/40"
-              >
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                  <CategoryIcon name={cat.icon} />
-                </span>
-                <span className="text-sm font-medium leading-tight">{cat.name}</span>
-                <span className="text-xs text-muted-foreground">
-                  {cat.toolCount} tools
-                </span>
-              </Link>
+            {homeCats.map((cat, index) => (
+              <MotionCard key={cat.slug} index={index} hoverY={-3} className="h-full">
+                <Link
+                  href={`/categories/${cat.slug}`}
+                  className="card flex h-full flex-col gap-2 p-4 transition-colors hover:border-accent/40 hover:shadow-sm"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                    <CategoryIcon name={cat.icon} />
+                  </span>
+                  <span className="text-sm font-medium leading-tight">{cat.name}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {cat.toolCount} tools
+                  </span>
+                </Link>
+              </MotionCard>
             ))}
           </div>
         </div>
@@ -317,18 +332,19 @@ export default function HomePage() {
           linkLabel="All collections"
         />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {COLLECTIONS.map((c) => (
-            <Link
-              key={c.slug}
-              href={`/collections/${c.slug}`}
-              className="card flex items-start gap-3 p-4 transition-colors hover:border-accent/40"
-            >
-              <span className="text-2xl" aria-hidden>{c.emoji}</span>
-              <span>
-                <span className="block text-sm font-medium leading-tight">{c.title}</span>
-                <span className="mt-1 block text-xs text-muted-foreground">{c.tagline}</span>
-              </span>
-            </Link>
+          {COLLECTIONS.map((c, index) => (
+            <MotionCard key={c.slug} index={index} hoverY={-3} className="h-full">
+              <Link
+                href={`/collections/${c.slug}`}
+                className="card flex h-full items-start gap-3 p-4 transition-colors hover:border-accent/40 hover:shadow-sm"
+              >
+                <span className="text-2xl" aria-hidden>{c.emoji}</span>
+                <span>
+                  <span className="block text-sm font-medium leading-tight">{c.title}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">{c.tagline}</span>
+                </span>
+              </Link>
+            </MotionCard>
           ))}
         </div>
       </section>
@@ -342,17 +358,18 @@ export default function HomePage() {
             linkLabel="All stacks"
           />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {STACKS.slice(0, 10).map((stack) => (
-              <Link
-                key={stack.slug}
-                href={`/stacks/${stack.slug}`}
-                className="card p-4 transition-colors hover:border-accent/40"
-              >
-                <span className="block text-sm font-medium">{stack.name}</span>
-                <span className="mt-1 block text-xs text-muted-foreground">
-                  {stack.description}
-                </span>
-              </Link>
+            {STACKS.slice(0, 10).map((stack, index) => (
+              <MotionCard key={stack.slug} index={index} hoverY={-3} className="h-full">
+                <Link
+                  href={`/stacks/${stack.slug}`}
+                  className="card block h-full p-4 transition-colors hover:border-accent/40 hover:shadow-sm"
+                >
+                  <span className="block text-sm font-medium">{stack.name}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {stack.description}
+                  </span>
+                </Link>
+              </MotionCard>
             ))}
           </div>
         </div>
@@ -362,8 +379,8 @@ export default function HomePage() {
       <section className="mx-auto max-w-6xl px-4 py-12">
         <SectionHeading title="Latest in the Catalog" href="/tools?sort=newest" />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {recent.map((tool) => (
-            <ToolCardCompact key={tool.slug} tool={tool} />
+          {recent.map((tool, index) => (
+            <ToolCardCompact key={tool.slug} tool={tool} index={index} />
           ))}
         </div>
       </section>

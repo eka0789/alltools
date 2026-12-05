@@ -5,6 +5,7 @@ import { ToolLogo } from "./tool-logo";
 import { FavoriteButton } from "./favorite-button";
 import { CompareButton } from "./compare-button";
 import { TrackedOutboundLink } from "./tracked-outbound-link";
+import { MotionCard } from "./motion-card";
 import { PRICING_LABEL, type Pricing } from "@/data/types";
 import { formatCompact } from "@/lib/slug";
 
@@ -45,9 +46,10 @@ export function PricingBadge({ pricing }: { pricing: string }) {
   );
 }
 
-export function ToolCard({ tool }: { tool: ToolWithMeta }) {
+export function ToolCard({ tool, index = 0 }: { tool: ToolWithMeta; index?: number }) {
   return (
-    <article className="card flex h-full flex-col gap-3 p-4 transition-colors hover:border-accent/40">
+    <MotionCard index={index} className="h-full">
+      <article className="card flex h-full flex-col gap-3 p-4 transition-colors hover:border-accent/40 hover:shadow-md">
       <div className="flex items-start justify-between gap-3">
         <ToolLogo url={tool.url} name={tool.name} size="md" />
         <div className="flex items-center gap-1.5">
@@ -100,25 +102,28 @@ export function ToolCard({ tool }: { tool: ToolWithMeta }) {
           Details
         </Link>
       </div>
-    </article>
+      </article>
+    </MotionCard>
   );
 }
 
-export function ToolCardCompact({ tool }: { tool: ToolWithMeta }) {
+export function ToolCardCompact({ tool, index = 0 }: { tool: ToolWithMeta; index?: number }) {
   return (
-    <Link
-      href={`/tools/${tool.slug}`}
-      className="card flex items-center gap-3 p-3 transition-colors hover:border-accent/40"
-    >
-      <ToolLogo url={tool.url} name={tool.name} size="sm" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">{tool.name}</span>
-        <span className="block truncate text-xs text-muted-foreground">
-          {tool.categoryName}
+    <MotionCard index={index} hoverY={-3} className="h-full">
+      <Link
+        href={`/tools/${tool.slug}`}
+        className="card flex h-full items-center gap-3 p-3 transition-colors hover:border-accent/40 hover:shadow-sm"
+      >
+        <ToolLogo url={tool.url} name={tool.name} size="sm" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium">{tool.name}</span>
+          <span className="block truncate text-xs text-muted-foreground">
+            {tool.categoryName}
+          </span>
         </span>
-      </span>
-      {tool.githubStars !== null && <StarsBadge stars={tool.githubStars} />}
-      <PricingBadge pricing={tool.pricing} />
-    </Link>
+        {tool.githubStars !== null && <StarsBadge stars={tool.githubStars} />}
+        <PricingBadge pricing={tool.pricing} />
+      </Link>
+    </MotionCard>
   );
 }

@@ -11,6 +11,7 @@ import { ServiceWorkerRegistration } from "@/components/sw-register";
 import { AccountSync } from "@/components/account-sync";
 import { Analytics } from "@/components/analytics";
 import { SiteVisitTracker } from "@/components/site-visit-tracker";
+import { SmoothScroll } from "@/components/smooth-scroll";
 import { ReferralTracker } from "@/components/referral-tracker";
 import { LanguageProvider } from "@/lib/i18n";
 
@@ -105,6 +106,7 @@ export default function RootLayout({
             <AccountSync />
             <ReferralTracker />
             <SiteVisitTracker />
+            <SmoothScroll />
           </HideOnAdmin>
           <ServiceWorkerRegistration />
           <Analytics />
