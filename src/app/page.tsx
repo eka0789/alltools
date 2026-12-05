@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { SearchBox } from "@/components/search-box";
+import { HeroVantaGlobe } from "@/components/hero-vanta-globe";
+import { RoughHighlight } from "@/components/rough-highlight";
+import { LottieFeature } from "@/components/lottie-feature";
+import toolkitLoopAnimation from "@/data/lottie/toolkit-loop.json";
 import { ToolCard, ToolCardCompact } from "@/components/tool-card";
 import { CategoryIcon } from "@/components/category-icon";
 import { getCatalog } from "@/lib/data";
@@ -76,17 +80,20 @@ export default function HomePage() {
   return (
     <div>
       {/* Hero */}
-      <section className="relative overflow-hidden border-b border-border">
+      <section className="relative overflow-hidden border-b border-border bg-background">
         <div className="hero-grid absolute inset-0" aria-hidden />
+        <HeroVantaGlobe />
         <div className="relative mx-auto max-w-6xl px-4 pb-14 pt-16 sm:pt-20">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
+            <p className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/90 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur-sm">
               <Sparkles className="h-3 w-3 text-accent" />
               Developer Tools Pro
             </p>
             <h1 className="mt-5 text-4xl font-bold tracking-tight sm:text-5xl">
               Everything Developers Need,{" "}
-              <span className="text-accent">In One Place.</span>
+              <RoughHighlight type="highlight" delayMs={200} className="text-accent">
+                In One Place.
+              </RoughHighlight>
             </h1>
             <p className="mx-auto mt-4 max-w-xl text-base text-muted-foreground">
               Search {total.toLocaleString()} curated developer tools, resources,
@@ -131,18 +138,33 @@ export default function HomePage() {
       {/* AktifKoding Pro Showcase — direct access to templates, generators & AI review */}
       <section className="border-b border-border bg-muted/30">
         <div className="mx-auto max-w-6xl px-4 py-10">
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-accent">
-                AktifKoding Pro Toolkit
-              </p>
-              <h2 className="mt-1 text-lg font-semibold tracking-tight">
-                Not just a directory — ship faster with built-in developer tools
-              </h2>
+          <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-4">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-border bg-card/80 p-1.5 shadow-sm">
+                <LottieFeature
+                  animationData={toolkitLoopAnimation}
+                  speed={0.45}
+                  loop
+                  ariaLabel="Animasi AktifKoding Pro Toolkit"
+                  className="h-full w-full"
+                />
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+                  AktifKoding Pro Toolkit
+                </p>
+                <h2 className="mt-1 text-lg font-semibold tracking-tight">
+                  Not just a directory —{" "}
+                  <RoughHighlight type="underline" delayMs={150} strokeWidth={2.4}>
+                    ship faster
+                  </RoughHighlight>{" "}
+                  with built-in developer tools
+                </h2>
+              </div>
             </div>
             <Link
               href="/pricing"
-              className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline"
+              className="inline-flex shrink-0 items-center gap-1 self-start text-sm font-medium text-accent hover:underline sm:self-end"
             >
               See Pro &amp; Team plans
               <ArrowRight className="h-3.5 w-3.5" />
