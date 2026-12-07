@@ -62,7 +62,7 @@ export function ToolCard({ tool, index = 0 }: { tool: ToolWithMeta; index?: numb
       <div>
         <div className="flex items-center gap-2">
           <h3 className="truncate font-semibold leading-tight">
-            <Link href={`/tools/${tool.slug}`} className="hover:text-accent">
+            <Link href={`/tools/${tool.slug}`} className="py-1 hover:text-accent">
               {tool.name}
             </Link>
           </h3>

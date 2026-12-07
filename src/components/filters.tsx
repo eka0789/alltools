@@ -74,7 +74,7 @@ function FilterLink({
   return (
     <Link
       href={href}
-      className={`text-sm transition-colors ${
+      className={`inline-flex min-h-6 items-center py-0.5 text-sm transition-colors ${
         active ? "font-medium text-accent" : "text-muted-foreground hover:text-foreground"
       }`}
     >
@@ -110,7 +110,7 @@ export function Filters({
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-semibold">Filters</h2>
           {hasActive && (
-            <Link href={basePath} className="text-xs text-accent hover:underline">
+            <Link href={basePath} className="inline-flex min-h-6 items-center text-xs text-accent hover:underline">
               Clear all
             </Link>
           )}
@@ -273,7 +273,7 @@ export function SortLinks({
           key={s.key}
           href={buildHref(params, { sort: s.key }, basePath)}
           aria-current={active === s.key ? "true" : undefined}
-          className={`rounded-lg border px-2.5 py-1 text-xs transition-colors ${
+          className={`inline-flex min-h-6 items-center rounded-lg border px-2.5 py-1 text-xs transition-colors ${
             active === s.key
               ? "border-accent bg-accent-soft text-accent"
               : "border-border text-muted-foreground hover:text-foreground"

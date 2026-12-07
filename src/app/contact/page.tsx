@@ -50,7 +50,7 @@ export default function ContactPage() {
       <JsonLd data={breadcrumbLd} />
 
       <nav className="mb-6 text-xs text-muted-foreground" aria-label="Breadcrumb">
-        <Link href="/" className="hover:text-foreground">Home</Link>
+        <Link href="/" className="inline-flex min-h-6 items-center hover:text-foreground">Home</Link>
         <span className="mx-1.5">/</span>
         <span className="text-foreground">Contact</span>
       </nav>

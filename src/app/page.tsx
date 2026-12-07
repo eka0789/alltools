@@ -58,7 +58,7 @@ function SectionHeading({
       {href && (
         <Link
           href={href}
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          className="-my-2 inline-flex min-h-9 items-center gap-1 rounded-lg py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           {linkLabel ?? "View all"}
           <ArrowRight className="h-3.5 w-3.5" />
@@ -189,7 +189,7 @@ export default function HomePage() {
             </div>
             <Link
               href="/pricing"
-              className="inline-flex shrink-0 items-center gap-1 self-start text-sm font-medium text-accent hover:underline sm:self-end"
+              className="-my-2.5 inline-flex min-h-11 shrink-0 items-center gap-1 self-start rounded-lg py-2.5 text-sm font-medium text-accent hover:underline sm:self-end"
             >
               See Pro &amp; Team plans
               <ArrowRight className="h-3.5 w-3.5" />

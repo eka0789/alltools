@@ -169,7 +169,7 @@ export function BuyButton({
             <button
               type="button"
               onClick={() => setShowCoupon(true)}
-              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-accent"
+              className="inline-flex min-h-6 items-center gap-1 py-0.5 text-xs text-muted-foreground hover:text-accent"
             >
               <Tag className="h-3 w-3" />
               Punya kode promo?
@@ -188,7 +188,7 @@ export function BuyButton({
                   setCouponInput("");
                 }}
                 aria-label="Hapus kupon"
-                className="text-success/80 hover:text-success"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-success/80 hover:text-success"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

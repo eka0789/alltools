@@ -75,7 +75,7 @@ export function AnnouncementBanner() {
         <button
           type="button"
           aria-label="Tutup pengumuman"
-          className="shrink-0 rounded p-0.5 hover:bg-black/5 dark:hover:bg-white/10"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10"
           onClick={() => {
             setHidden(true);
             try {

@@ -82,6 +82,11 @@ body {
   mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 40%, transparent 100%);
 }
 
+/* Component classes live in the components layer so Tailwind utilities
+   (notably `hidden`, `w-full`, `!py-*`) can still override them. Having
+   these unlayered made `.btn-primary` beat `hidden`, which pushed the
+   header past the viewport on mobile. */
+@layer components {
 .card {
   background: var(--card);
   border: 1px solid var(--border);
@@ -170,6 +175,7 @@ textarea:focus-visible,
   color: var(--muted-foreground);
   transition: all 0.15s ease;
   white-space: nowrap;
+  min-height: 1.5rem;
 }
 .chip:hover {
   border-color: var(--accent);
@@ -185,6 +191,51 @@ textarea:focus-visible,
   padding: 0.125rem 0.5rem;
   font-size: 0.6875rem;
   font-weight: 500;
+}
+}
+
+/* Discrete footer controls are 24×24 at every viewport; touch layouts get
+   roomier 36px rows below. Prose links keep the WCAG inline exception. */
+footer ul a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+}
+
+footer p a {
+  display: inline-block;
+  padding-block: 0.1875rem;
+}
+
+/* Touch-target floor for phones and tablets (WCAG 2.2 AA minimum 24×24;
+   primary controls ~44px). Desktop spacing stays untouched. */
+@media (max-width: 1023px) {
+  .chip {
+    min-height: 2.25rem;
+    padding-block: 0.5rem;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    min-height: 2.5rem;
+  }
+
+  /* Footer link lists become stacked tap rows instead of 18px text lines. */
+  footer ul a {
+    min-height: 2.25rem;
+  }
+
+  footer p a,
+  main p a {
+    display: inline-block;
+    padding-block: 0.25rem;
+  }
+}
+
+/* Long emails/URLs in the footer must wrap instead of widening the page. */
+footer,
+footer a {
+  overflow-wrap: anywhere;
 }
 
 /* DevDict AI chat */
