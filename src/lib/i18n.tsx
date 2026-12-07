@@ -37,6 +37,8 @@ const DICTIONARY: Record<string, { id: string; en: string }> = {
   "more.developers_desc": { id: "JSON API, IDE MCP & CLI", en: "JSON API, IDE MCP & CLI" },
   "more.about": { id: "Tentang", en: "About" },
   "more.about_desc": { id: "Tentang & kebijakan data", en: "About & data policy" },
+  "more.contact": { id: "Kontak & Support", en: "Contact & Support" },
+  "more.contact_desc": { id: "Form kontak, email & call", en: "Contact form, email & call" },
 };
 
 function readLangSnapshot(): Lang {

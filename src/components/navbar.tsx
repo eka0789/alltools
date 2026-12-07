@@ -32,6 +32,7 @@ const MORE_LINKS = [
   { href: "/whats-new", labelKey: "more.whats_new", descKey: "more.whats_new_desc" },
   { href: "/developers", labelKey: "more.developers", descKey: "more.developers_desc" },
   { href: "/about", labelKey: "more.about", descKey: "more.about_desc" },
+  { href: "/contact", labelKey: "more.contact", descKey: "more.contact_desc" },
 ];
 
 function Wordmark() {
@@ -42,7 +43,8 @@ function Wordmark() {
         alt="AktifKoding Logo"
         width={28}
         height={28}
-        priority
+        fetchPriority="high"
+        loading="eager"
         className="h-7 w-7 rounded-lg object-cover"
       />
       <span className="text-[15px] font-semibold tracking-tight">

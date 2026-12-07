@@ -37,10 +37,15 @@ export function HeroVantaGlobe() {
     const el = containerRef.current;
     if (!el || reducedMotion) return;
 
+    const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+    if (nav.connection?.saveData) return;
+
     let cancelled = false;
     let effect: VantaEffect | null = null;
+    let idleId: number | null = null;
+    let timerId: number | null = null;
 
-    (async () => {
+    const initVanta = async () => {
       try {
         const [THREE, vantaMod] = await Promise.all([
           import("three"),
@@ -75,10 +80,22 @@ export function HeroVantaGlobe() {
       } catch {
         // Fallback silently to CSS .hero-grid when WebGL is unavailable.
       }
-    })();
+    };
+
+    if (typeof window.requestIdleCallback === "function") {
+      idleId = window.requestIdleCallback(() => void initVanta(), { timeout: 600 });
+    } else {
+      timerId = window.setTimeout(() => void initVanta(), 120);
+    }
 
     return () => {
       cancelled = true;
+      if (idleId !== null && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
       try {
         effect?.destroy?.();
       } catch {

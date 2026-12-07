@@ -35,8 +35,10 @@ export async function sendEmail(opts: {
   }
 }
 
+import { getSiteUrl } from "./site";
+
 export function siteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+  return getSiteUrl();
 }
 
 export function escapeHtml(value: string): string {

@@ -37,6 +37,9 @@ import { getToolBySlug, getCatalog } from "@/lib/data";
 import { lookupRedirect } from "@/lib/redirects";
 import { PLATFORM_LABEL, type Platform } from "@/data/types";
 import { formatCompact, formatDate, formatNumberExact, monthsSince } from "@/lib/slug";
+import { JsonLd } from "@/components/json-ld";
+import { buildBreadcrumbSchema } from "@/lib/seo";
+import { absoluteUrl } from "@/lib/site";
 
 export const revalidate = 120;
 
@@ -116,44 +119,32 @@ export default async function ToolPage({ params }: Props) {
   // Only emit an Offer when it is factually expressible: free = price 0.
   // Freemium/paid would need a real price we don't claim to know, and an
   // Offer without a price is invalid for Google rich results.
+  const pageUrl = absoluteUrl(`/tools/${tool.slug}`);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     name: tool.name,
     description: tool.description,
     url: tool.url,
+    mainEntityOfPage: pageUrl,
     applicationCategory: tool.categoryName,
+    ...(tool.platforms.length > 0 ? { operatingSystem: tool.platforms.join(", ") } : {}),
     ...(tool.openSource ? { license: "https://opensource.org/licenses" } : {}),
     ...(tool.pricing === "free"
       ? { offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } }
       : {}),
   };
-  const breadcrumbLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: "/" },
-      { "@type": "ListItem", position: 2, name: "Categories", item: "/categories" },
-      {
-        "@type": "ListItem",
-        position: 3,
-        name: tool.categoryName,
-        item: `/categories/${tool.categorySlug}`,
-      },
-      { "@type": "ListItem", position: 4, name: tool.name, item: `/tools/${tool.slug}` },
-    ],
-  };
+  const breadcrumbLd = buildBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Categories", path: "/categories" },
+    { name: tool.categoryName, path: `/categories/${tool.categorySlug}` },
+    { name: tool.name, path: `/tools/${tool.slug}` },
+  ]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
-      />
+      <JsonLd data={jsonLd} />
+      <JsonLd data={breadcrumbLd} />
 
       <nav className="mb-6 text-xs text-muted-foreground" aria-label="Breadcrumb">
         <Link href="/" className="hover:text-foreground">Home</Link>

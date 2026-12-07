@@ -7,6 +7,9 @@ import { getCatalog, type ToolWithMeta } from "@/lib/data";
 import { getTemplate } from "@/data/templates";
 import { ToolLogo } from "@/components/tool-logo";
 import { CustomServiceCta } from "@/components/custom-service-cta";
+import { JsonLd } from "@/components/json-ld";
+import { buildBreadcrumbSchema } from "@/lib/seo";
+import { absoluteUrl, getSiteUrl } from "@/lib/site";
 
 export function generateStaticParams() {
   return GUIDES.map((g) => ({ slug: g.slug }));
@@ -44,20 +47,41 @@ export default async function GuideDetailPage({
     .map((s) => getTemplate(s))
     .filter((t): t is NonNullable<typeof t> => Boolean(t));
 
+  const articleUrl = absoluteUrl(`/guides/${guide.slug}`);
+  const siteUrl = getSiteUrl();
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: guide.title,
     description: guide.summary,
     datePublished: guide.publishedAt,
+    url: articleUrl,
+    mainEntityOfPage: articleUrl,
+    author: {
+      "@type": "Organization",
+      name: "AktifKoding",
+      url: `${siteUrl}/`,
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "AktifKoding",
+      url: `${siteUrl}/`,
+      logo: {
+        "@type": "ImageObject",
+        url: absoluteUrl("/icon-512.png"),
+      },
+    },
   };
+  const breadcrumbLd = buildBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Guides", path: "/guides" },
+    { name: guide.title, path: `/guides/${guide.slug}` },
+  ]);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={jsonLd} />
+      <JsonLd data={breadcrumbLd} />
       <Link
         href="/guides"
         className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"

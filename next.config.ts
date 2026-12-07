@@ -1,12 +1,143 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
+function originOf(rawUrl?: string): string | null {
+  if (!rawUrl) return null;
+  try {
+    return new URL(rawUrl.trim()).origin;
+  } catch {
+    return null;
+  }
+}
+
+function buildCsp(): string {
+  const isDev = process.env.NODE_ENV === "development";
+  const siteOrigin = process.env.NEXT_PUBLIC_SITE_URL?.trim() ?? "";
+  const isHttpsSite =
+    process.env.NODE_ENV === "production" && siteOrigin.startsWith("https://");
+
+  const umamiOrigin = originOf(process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL);
+  const sentryOrigin = originOf(process.env.NEXT_PUBLIC_SENTRY_DSN);
+  const plausibleOrigin = process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN?.trim()
+    ? "https://plausible.io"
+    : null;
+
+  const scriptSources = [
+    "'self'",
+    "'unsafe-inline'",
+    ...(isDev ? ["'unsafe-eval'"] : []),
+    ...(plausibleOrigin ? [plausibleOrigin] : []),
+    ...(umamiOrigin ? [umamiOrigin] : []),
+  ];
+
+  const connectSources = [
+    "'self'",
+    ...(plausibleOrigin ? [plausibleOrigin] : []),
+    ...(umamiOrigin ? [umamiOrigin] : []),
+    ...(sentryOrigin ? [sentryOrigin] : []),
+  ];
+
+  const directives = [
+    "default-src 'self'",
+    `script-src ${scriptSources.join(" ")}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https://www.google.com https://*.gstatic.com",
+    "font-src 'self' data:",
+    `connect-src ${connectSources.join(" ")}`,
+    "frame-ancestors 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    ...(isHttpsSite ? ["upgrade-insecure-requests"] : []),
+  ];
+
+  return directives.join("; ");
+}
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  compress: true,
+  images: {
+    formats: ["image/avif", "image/webp"],
+  },
   // Vercel/serverless: bake the seeded SQLite database into every traced
   // serverless bundle so the catalog is available at runtime (read-only).
   // "/**" already covers every route — per-route entries are redundant.
   outputFileTracingIncludes: {
     "/**": ["./data/**/*"],
+  },
+  async headers() {
+    const isProd = process.env.NODE_ENV === "production";
+    const securityHeaders = [
+      { key: "Content-Security-Policy", value: buildCsp() },
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      {
+        key: "Permissions-Policy",
+        value: "camera=(), microphone=(), geolocation=()",
+      },
+      ...(isProd
+        ? [
+            {
+              key: "Strict-Transport-Security",
+              value: "max-age=31536000; includeSubDomains",
+            },
+          ]
+        : []),
+    ];
+
+    return [
+      {
+        source: "/(.*)",
+        headers: securityHeaders,
+      },
+      {
+        source: "/sw.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=0, must-revalidate",
+          },
+        ],
+      },
+      {
+        source: "/manifest.webmanifest",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=3600, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/:asset(logo\\.png|logo-square\\.png|icon-192\\.png|icon-512\\.png|apple-touch-icon\\.png|favicon\\.ico|alldevtools\\.jpg)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
+      {
+        source: "/:private(admin|dashboard|account|login|checkout)/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-store, no-cache, must-revalidate",
+          },
+        ],
+      },
+      {
+        source: "/api/:private(admin|account|dashboard)/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-store, no-cache, must-revalidate",
+          },
+        ],
+      },
+    ];
   },
 };
 

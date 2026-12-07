@@ -12,6 +12,9 @@ import { TemplateDownloadButton } from "./download-button";
 import { TemplateFilePreview, type PreviewFile } from "./file-preview";
 import { generateBoilerplate, slugifyProjectName } from "@/lib/generators/boilerplate";
 import { CustomServiceCta } from "@/components/custom-service-cta";
+import { JsonLd } from "@/components/json-ld";
+import { buildBreadcrumbSchema } from "@/lib/seo";
+import { absoluteUrl, getSiteUrl } from "@/lib/site";
 
 export function generateStaticParams() {
   return TEMPLATES.map((t) => ({ slug: t.slug }));
@@ -73,8 +76,36 @@ export default async function TemplateDetailPage({
       content: canViewAll || PUBLIC_PREVIEW_FILES.has(path) ? allFiles[path] : null,
     }));
 
+  const siteUrl = getSiteUrl();
+  const templateUrl = absoluteUrl(`/templates/${template.slug}`);
+  const softwareLd = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: displayName,
+    description: template.description,
+    url: templateUrl,
+    applicationCategory: "DeveloperApplication",
+    operatingSystem: "Cross-platform",
+    softwareVersion: template.version ?? "1.0.0",
+    author: { "@type": "Organization", name: "AktifKoding", url: `${siteUrl}/` },
+    offers: {
+      "@type": "Offer",
+      price: String(priceIdr),
+      priceCurrency: "IDR",
+      availability: "https://schema.org/InStock",
+      url: templateUrl,
+    },
+  };
+  const breadcrumbLd = buildBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Templates", path: "/templates" },
+    { name: displayName, path: `/templates/${template.slug}` },
+  ]);
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
+      <JsonLd data={softwareLd} />
+      <JsonLd data={breadcrumbLd} />
       <nav className="text-xs text-muted-foreground">
         <Link href="/templates" className="hover:text-foreground">
           ← Semua template

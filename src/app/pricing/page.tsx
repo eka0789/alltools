@@ -18,6 +18,9 @@ import { getSessionUser } from "@/lib/auth";
 import { getUserAccess } from "@/lib/entitlements";
 import { BuyButton } from "@/components/buy-button";
 import { CustomServiceCta } from "@/components/custom-service-cta";
+import { JsonLd } from "@/components/json-ld";
+import { buildBreadcrumbSchema } from "@/lib/seo";
+import { absoluteUrl, getSiteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic"; // harga & akses personal
 
@@ -26,6 +29,13 @@ export const metadata: Metadata = {
   description:
     "Direktori gratis selamanya. Beli template premium satuan, Pro Lifetime untuk akses semua, atau Paket Tim 10 seat. Pembayaran via DOKU (QRIS, VA, e-wallet).",
   alternates: { canonical: "/pricing" },
+  openGraph: {
+    title: "Pricing — Pro, Team & Template — AktifKoding",
+    description:
+      "Direktori gratis selamanya. Beli template premium satuan, Pro Lifetime untuk akses semua, atau Paket Tim 10 seat.",
+    url: "/pricing",
+    type: "website",
+  },
 };
 
 function Feature({ children }: { children: ReactNode }) {
@@ -51,9 +61,76 @@ export default async function PricingPage() {
   const templates = products.filter(
     (product) => product.kind === "template" && product.active,
   );
+  const siteUrl = getSiteUrl();
+  const pricingUrl = absoluteUrl("/pricing");
+
+  const productSchemas = [lifetime, team].map((plan) => ({
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: `AktifKoding ${plan.name}`,
+    description: plan.description,
+    brand: { "@type": "Brand", name: "AktifKoding" },
+    url: pricingUrl,
+    offers: {
+      "@type": "Offer",
+      price: String(plan.priceIdr),
+      priceCurrency: "IDR",
+      availability: "https://schema.org/InStock",
+      url: pricingUrl,
+      seller: { "@type": "Organization", name: "AktifKoding", url: `${siteUrl}/` },
+    },
+  }));
+
+  const faqLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: [
+      {
+        "@type": "Question",
+        name: "Metode pembayaran apa saja?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Melalui halaman pembayaran DOKU: QRIS (GoPay, OVO, Dana, ShopeePay), Virtual Account semua bank, kartu kredit/debit, dan gerai retail.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "Apakah ini langganan?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Tidak. Pro Lifetime dan Paket Tim adalah pembayaran sekali — tanpa perpanjangan otomatis, tanpa biaya tersembunyi.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "Bagaimana lisensi penggunaan?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Template boleh dipakai untuk proyek pribadi dan klien tanpa batas. Tidak boleh dijual ulang sebagai template itu sendiri.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "Refund?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Garansi 7 hari jika template tidak bisa diunduh atau tidak sesuai deskripsi. Hubungi kami dengan nomor invoice.",
+        },
+      },
+    ],
+  };
+  const breadcrumbLd = buildBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Pricing", path: "/pricing" },
+  ]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
+      {productSchemas.map((schema, i) => (
+        <JsonLd key={i} data={schema} />
+      ))}
+      <JsonLd data={faqLd} />
+      <JsonLd data={breadcrumbLd} />
       {/* Hero */}
       <header className="mx-auto max-w-2xl text-center">
         <p className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">

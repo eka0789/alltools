@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, Mail, ShieldCheck, Sparkles } from "lucide-react";
 import { SearchBox } from "@/components/search-box";
 import { HeroVantaGlobe } from "@/components/hero-vanta-globe";
 import { RoughHighlight } from "@/components/rough-highlight";
@@ -9,9 +9,12 @@ import { MotionCard } from "@/components/motion-card";
 import toolkitLoopAnimation from "@/data/lottie/toolkit-loop.json";
 import { ToolCard, ToolCardCompact } from "@/components/tool-card";
 import { CategoryIcon } from "@/components/category-icon";
+import { JsonLd } from "@/components/json-ld";
 import { getCatalog } from "@/lib/data";
 import { STACKS } from "@/lib/stacks";
 import { COLLECTIONS } from "@/data/collections";
+import { buildOrganizationSchema, buildWebSiteSchema } from "@/lib/seo";
+import { SITE_CONTACT } from "@/lib/site";
 
 export const revalidate = 120;
 
@@ -85,6 +88,9 @@ export default function HomePage() {
 
   return (
     <div>
+      <JsonLd data={buildOrganizationSchema()} />
+      <JsonLd data={buildWebSiteSchema()} />
+
       {/* Hero */}
       <section className="relative overflow-hidden border-b border-border bg-background">
         <div className="hero-grid absolute inset-0" aria-hidden />
@@ -93,20 +99,33 @@ export default function HomePage() {
           <div className="mx-auto max-w-2xl text-center">
             <p className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/90 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur-sm">
               <Sparkles className="h-3 w-3 text-accent" />
-              Developer Tools Pro
+              AktifKoding · Developer Tools &amp; AI Productivity Platform
             </p>
             <h1 className="mt-5 text-4xl font-bold tracking-tight sm:text-5xl">
-              Everything Developers Need,{" "}
+              AktifKoding — Developer Tools &amp; AI Productivity,{" "}
               <RoughHighlight type="highlight" delayMs={200} className="text-accent">
                 In One Place.
               </RoughHighlight>
             </h1>
             <p className="mx-auto mt-4 max-w-xl text-base text-muted-foreground">
-              Search {total.toLocaleString()} curated developer tools, resources,
-              services, documentation and AI tools.
+              Discover {total.toLocaleString()} curated developer tools, generate boilerplates and
+              configs in your browser, download production templates, and review code with AI —
+              built for developers, students, freelancers, and engineering teams.
             </p>
             <div className="mt-7">
               <SearchBox size="lg" />
+            </div>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+              <Link href="/tools" className="btn-primary text-xs sm:text-sm">
+                Explore {total.toLocaleString()} Tools
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link href="/ai-review" className="btn-secondary text-xs sm:text-sm">
+                Try AI Code Review
+              </Link>
+              <Link href="/order" className="btn-secondary text-xs sm:text-sm">
+                Order Custom Project
+              </Link>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs">
               <span className="text-muted-foreground">Popular searches:</span>
@@ -116,25 +135,25 @@ export default function HomePage() {
                 </Link>
               ))}
             </div>
-            <p className="mt-6 text-xs text-muted-foreground">
+            <p className="mt-5 text-xs text-muted-foreground">
               {total.toLocaleString()} curated tools · {categories.length}{" "}
-              categories · link health checked automatically
+              categories · automated link health checks · privacy-first browser generators
             </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
               <Link href="/templates" className="chip">
-                📦 Project Templates
+                Project Templates
               </Link>
               <Link href="/generators/boilerplate" className="chip">
-                🚀 Boilerplate Generator
+                Boilerplate Generator
               </Link>
               <Link href="/generators/api-docs" className="chip">
-                📚 API Docs Builder
+                API Docs Builder
               </Link>
               <Link href="/ai-review" className="chip">
-                🤖 AI Code Review
+                AI Code Review
               </Link>
               <Link href="/generators/deployment" className="chip">
-                ⚙️ Deploy Config
+                Deploy Config
               </Link>
             </div>
           </div>
@@ -382,6 +401,79 @@ export default function HomePage() {
           {recent.map((tool, index) => (
             <ToolCardCompact key={tool.slug} tool={tool} index={index} />
           ))}
+        </div>
+      </section>
+
+      {/* Platform Trust, Transparency & Conversion CTA */}
+      <section className="border-t border-border bg-muted/30">
+        <div className="mx-auto max-w-6xl px-4 py-12">
+          <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+                Built for Real Engineering Workflows
+              </p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight">
+                Why developers choose AktifKoding
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                AktifKoding combines an editorially curated developer directory with practical
+                workflow tools so you spend less time searching and wiring boilerplate, and more time
+                shipping reliable software.
+              </p>
+              <ul className="mt-5 grid gap-2.5 text-sm sm:grid-cols-2">
+                <li className="flex items-start gap-2 text-muted-foreground">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />
+                  <span>Verified official URLs &amp; automated link checks</span>
+                </li>
+                <li className="flex items-start gap-2 text-muted-foreground">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />
+                  <span>Browser-only generators (your config stays local)</span>
+                </li>
+                <li className="flex items-start gap-2 text-muted-foreground">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />
+                  <span>Real GitHub stars, licenses &amp; maintenance signals</span>
+                </li>
+                <li className="flex items-start gap-2 text-muted-foreground">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
+                  <span>Public JSON API, CLI &amp; IDE MCP integration</span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="card-glow p-6">
+              <h3 className="text-base font-semibold">
+                Ready to build faster with AktifKoding?
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                Start free in the directory and browser generators, unlock unlimited AI Code Review
+                &amp; all project templates with Pro Lifetime, or request custom engineering support.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-2.5">
+                <Link href="/pricing" className="btn-primary text-xs">
+                  See Pro &amp; Team Plans
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                <Link href="/order" className="btn-secondary text-xs">
+                  Order Custom Project
+                </Link>
+                <Link href="/contact" className="btn-secondary text-xs">
+                  <Mail className="h-3.5 w-3.5" />
+                  Contact Support
+                </Link>
+              </div>
+              <p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">
+                Questions? Email{" "}
+                <a href={`mailto:${SITE_CONTACT.email}`} className="text-accent hover:underline">
+                  {SITE_CONTACT.email}
+                </a>{" "}
+                or read{" "}
+                <Link href="/about" className="text-accent hover:underline">
+                  About &amp; Data Policy
+                </Link>
+                .
+              </p>
+            </div>
+          </div>
         </div>
       </section>
     </div>

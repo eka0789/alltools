@@ -14,6 +14,7 @@ import { SiteVisitTracker } from "@/components/site-visit-tracker";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { ReferralTracker } from "@/components/referral-tracker";
 import { LanguageProvider } from "@/lib/i18n";
+import { SITE_BRAND, getSiteUrl } from "@/lib/site";
 
 const fontSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -27,37 +28,38 @@ const fontMono = JetBrains_Mono({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "AktifKoding — Developer Tools Pro",
-    template: "%s | AktifKoding",
+    default: `${SITE_BRAND.name} — ${SITE_BRAND.category}`,
+    template: `%s | ${SITE_BRAND.name}`,
   },
   description:
-    "Search hundreds of curated developer tools, resources, services, documentation and AI tools. One search for every developer need.",
+    "AktifKoding is your complete developer tools and AI productivity platform. Search 800+ curated dev tools, run browser-only code generators, download production templates, and ship safer code with AI Code Review.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: "/favicon.ico",
     apple: "/apple-touch-icon.png",
   },
   keywords: [
+    "AktifKoding",
     "developer tools",
     "dev tools directory",
+    "AI productivity platform",
+    "boilerplate generator",
+    "AI code review",
     "API testing tools",
-    "JSON formatter",
-    "regex tester",
-    "AI coding tools",
+    "project templates",
     "developer resources",
   ],
   openGraph: {
     type: "website",
-    siteName: "AktifKoding",
-    title: "AktifKoding — Developer Tools Pro",
-    description:
-      "Everything developers need, in one place. Search hundreds of curated tools, resources and AI services.",
-    url: siteUrl,
+    siteName: SITE_BRAND.name,
+    title: `${SITE_BRAND.name} — ${SITE_BRAND.category}`,
+    description: SITE_BRAND.description,
+    url: `${siteUrl}/`,
   },
   // No twitter.title/description here: X cards fall back to the per-page
   // og:title/og:description, so tool/category/glossary cards get specific
@@ -93,12 +95,18 @@ export default function RootLayout({
         <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0c" />
       </head>
       <body className="min-h-screen flex flex-col">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-accent-foreground focus:shadow-lg"
+        >
+          Skip to main content
+        </a>
         <LanguageProvider>
           <AnnouncementBanner />
           <HideOnAdmin>
             <Navbar />
           </HideOnAdmin>
-          <main className="flex-1">{children}</main>
+          <main id="main-content" className="flex-1">{children}</main>
           <HideOnAdmin>
             <Footer />
             <CompareTray />

@@ -667,6 +667,8 @@ export function LiveChat({
                                 <img
                                   src={att.downloadUrl}
                                   alt={att.originalName}
+                                  loading="lazy"
+                                  decoding="async"
                                   onClick={() => setLightboxUrl(att.downloadUrl)}
                                   className="max-h-52 cursor-pointer rounded-lg border border-white/10 object-cover"
                                 />
@@ -834,6 +836,8 @@ export function LiveChat({
           <img
             src={lightboxUrl}
             alt="Preview lampiran"
+            loading="eager"
+            decoding="async"
             className="max-h-[90vh] max-w-[90vw] rounded-xl border border-border object-contain"
           />
         </div>

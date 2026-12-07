@@ -7,6 +7,8 @@ import {
   getSeoLandingPages,
   SEO_MODIFIERS,
 } from "@/lib/programmatic-seo";
+import { JsonLd } from "@/components/json-ld";
+import { getSiteUrl } from "@/lib/site";
 
 export const revalidate = 3600;
 
@@ -45,7 +47,7 @@ export default async function SeoLandingPageRoute({ params }: Props) {
   const page = getSeoLandingPage(category, modifier);
   if (!page) notFound();
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const siteUrl = getSiteUrl();
 
   // Schema: ItemList for rich snippet rankings
   const jsonLd = {
@@ -74,10 +76,7 @@ export default async function SeoLandingPageRoute({ params }: Props) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       {/* JSON-LD Structured Data */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={jsonLd} />
 
       {/* Breadcrumb */}
       <nav className="mb-6 text-xs text-muted-foreground" aria-label="Breadcrumb">

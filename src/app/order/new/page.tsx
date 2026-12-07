@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: "Ajukan Proyek Baru — Order Wizard",
   description:
     "Lengkapi formulir pengajuan proyek, perbaikan aplikasi, penambahan fitur, atau konsultasi teknis dengan AktifKoding.",
+  alternates: { canonical: "/order/new" },
 };
 
 export default async function NewOrderPage({

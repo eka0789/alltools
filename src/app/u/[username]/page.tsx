@@ -5,6 +5,7 @@ import { ExternalLink, Layers, Star } from "lucide-react";
 import { getPublicDeveloperProfile } from "@/lib/developer-profile";
 import { ToolLogo } from "@/components/tool-logo";
 import { CopyButton } from "@/components/copy-button";
+import { getSiteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,7 @@ export default async function PublicDeveloperPage({
   const profile = await getPublicDeveloperProfile(username);
   if (!profile) notFound();
 
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://aktifkoding.biz.id";
+  const baseUrl = getSiteUrl();
   const badgeMarkdown = `[![AktifKoding Stack](${baseUrl}/api/badge/${profile.username})](${baseUrl}/u/${profile.username})`;
 
   return (

@@ -6,13 +6,14 @@ import { getSeoLandingPages } from "@/lib/programmatic-seo";
 import { getTopComparePairs } from "@/lib/compare-seo";
 import { TEMPLATES } from "@/data/templates";
 import { GUIDES } from "@/data/guides";
+import { getSiteUrl } from "@/lib/site";
 
 // Revalidate hourly instead of force-dynamic per request: keeps lastModified
 // honest for search engines and avoids treating every crawler hit as fresh.
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const base = getSiteUrl();
   const { tools, categories } = getCatalog();
   const [collections, glossary] = await Promise.all([
     getAllCollections(),
@@ -71,8 +72,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/templates`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.8 },
     { url: `${base}/developers`, lastModified: catalogDate, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/submit`, lastModified: catalogDate, changeFrequency: "monthly", priority: 0.4 },
-    { url: `${base}/pricing`, lastModified: catalogDate, changeFrequency: "monthly", priority: 0.4 },
-    { url: `${base}/about`, lastModified: catalogDate, changeFrequency: "monthly", priority: 0.4 },
+    { url: `${base}/pricing`, lastModified: catalogDate, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${base}/about`, lastModified: catalogDate, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${base}/contact`, lastModified: catalogDate, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${base}/privacy`, lastModified: catalogDate, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${base}/terms`, lastModified: catalogDate, changeFrequency: "yearly", priority: 0.3 },
     ...collections.map((c) => ({
       url: `${base}/collections/${c.slug}`,
       lastModified: catalogDate,

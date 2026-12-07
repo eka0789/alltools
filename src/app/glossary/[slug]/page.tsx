@@ -6,6 +6,9 @@ import { GLOSSARY } from "@/data/glossary";
 import { getAllGlossaryTerms } from "@/lib/managed-content";
 import { getCatalog } from "@/lib/data";
 import { ToolLogo } from "@/components/tool-logo";
+import { JsonLd } from "@/components/json-ld";
+import { buildBreadcrumbSchema } from "@/lib/seo";
+import { absoluteUrl } from "@/lib/site";
 
 export const revalidate = 120;
 
@@ -54,16 +57,23 @@ export default async function GlossaryTermPage({ params }: Props) {
     "@type": "DefinedTerm",
     name: term.term,
     description: term.definition,
-    url: `/glossary/${term.slug}`,
-    inDefinedTermSet: { "@type": "DefinedTermSet", name: "AktifKoding Developer Glossary", url: "/glossary" },
+    url: absoluteUrl(`/glossary/${term.slug}`),
+    inDefinedTermSet: {
+      "@type": "DefinedTermSet",
+      name: "AktifKoding Developer Glossary",
+      url: absoluteUrl("/glossary"),
+    },
   };
+  const breadcrumbLd = buildBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Glossary", path: "/glossary" },
+    { name: term.term, path: `/glossary/${term.slug}` },
+  ]);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={jsonLd} />
+      <JsonLd data={breadcrumbLd} />
 
       <nav className="mb-6 text-xs text-muted-foreground" aria-label="Breadcrumb">
         <Link href="/" className="hover:text-foreground">Home</Link>

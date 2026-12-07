@@ -60,6 +60,7 @@ export function ToolLogo({
         width={s.px}
         height={s.px}
         loading="lazy"
+        decoding="async"
         referrerPolicy="no-referrer"
         className="h-full w-full object-contain p-0.5"
         onError={() => setFailed(true)}

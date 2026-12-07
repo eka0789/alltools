@@ -5,6 +5,8 @@ import { Check, ExternalLink, Scale, Star, X } from "lucide-react";
 import { getTopComparePairs, parseComparePair } from "@/lib/compare-seo";
 import { ToolLogo } from "@/components/tool-logo";
 import { PLATFORM_LABEL, PRICING_LABEL, type Platform, type Pricing } from "@/data/types";
+import { JsonLd } from "@/components/json-ld";
+import { buildBreadcrumbSchema } from "@/lib/seo";
 
 export const revalidate = 3600;
 
@@ -52,7 +54,6 @@ export default async function ComparePairPage({ params }: Props) {
   }
 
   const { toolA, toolB } = parsed;
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 
   const relatedPairs = getTopComparePairs(40)
     .filter(
@@ -65,20 +66,11 @@ export default async function ComparePairPage({ params }: Props) {
     )
     .slice(0, 6);
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
-      { "@type": "ListItem", position: 2, name: "Compare", item: `${siteUrl}/compare` },
-      {
-        "@type": "ListItem",
-        position: 3,
-        name: `${toolA.name} vs ${toolB.name}`,
-        item: `${siteUrl}/compare/${parsed.pair}`,
-      },
-    ],
-  };
+  const jsonLd = buildBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Compare", path: "/compare" },
+    { name: `${toolA.name} vs ${toolB.name}`, path: `/compare/${parsed.pair}` },
+  ]);
 
   const rows: { label: string; a: React.ReactNode; b: React.ReactNode }[] = [
     {
@@ -170,10 +162,7 @@ export default async function ComparePairPage({ params }: Props) {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={jsonLd} />
 
       <nav className="mb-6 text-xs text-muted-foreground" aria-label="Breadcrumb">
         <Link href="/" className="hover:text-foreground">Home</Link>

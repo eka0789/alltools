@@ -10,6 +10,9 @@ import {
 import { EmptyState, Pagination, ResultGrid } from "@/components/result-grid";
 import { parseFilters, searchTools } from "@/lib/search";
 import { getCatalog } from "@/lib/data";
+import { JsonLd } from "@/components/json-ld";
+import { buildBreadcrumbSchema } from "@/lib/seo";
+import { absoluteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "All Developer Tools",
@@ -41,8 +44,30 @@ export default async function ToolsPage({ searchParams }: Props) {
   const { categories } = getCatalog();
   const chips = activeFilterChips(filters);
 
+  const itemListLd = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "AktifKoding Developer Tools Directory",
+    description:
+      "Browse curated developer tools, API utilities, databases, DevOps, AI coding tools, and productivity resources.",
+    url: absoluteUrl("/tools"),
+    numberOfItems: result.total,
+    itemListElement: result.items.map((tool, index) => ({
+      "@type": "ListItem",
+      position: (result.page - 1) * 24 + index + 1,
+      name: tool.name,
+      url: absoluteUrl(`/tools/${tool.slug}`),
+    })),
+  };
+  const breadcrumbLd = buildBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "All Developer Tools", path: "/tools" },
+  ]);
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
+      <JsonLd data={itemListLd} />
+      <JsonLd data={breadcrumbLd} />
       <h1 className="text-2xl font-bold tracking-tight">All Developer Tools</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         Browse the complete directory — use filters to narrow down.

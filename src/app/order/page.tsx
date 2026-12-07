@@ -13,6 +13,9 @@ import { ServiceCategoryIcon } from "@/components/project-orders/status-badge";
 import { CostEstimator } from "@/components/project-orders/cost-estimator";
 import { listApprovedTestimonials } from "@/lib/testimonials";
 import { Star } from "lucide-react";
+import { JsonLd } from "@/components/json-ld";
+import { buildBreadcrumbSchema } from "@/lib/seo";
+import { absoluteUrl, getSiteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -20,12 +23,50 @@ export const metadata: Metadata = {
   title: "Order Layanan Pengembangan & Perbaikan Proyek",
   description:
     "Ajukan pembuatan aplikasi baru, perbaikan bug, penambahan fitur, atau konsultasi teknis bersama tim AktifKoding dengan budget fleksibel mulai Rp50.000.",
+  alternates: { canonical: "/order" },
+  openGraph: {
+    title: "Order Layanan Pengembangan & Perbaikan Proyek — AktifKoding",
+    description:
+      "Ajukan pembuatan aplikasi baru, perbaikan bug, penambahan fitur, atau konsultasi teknis bersama tim AktifKoding.",
+    url: "/order",
+    type: "website",
+  },
 };
 
 export default async function OrderHubPage() {
   const testimonials = await listApprovedTestimonials(3);
+  const siteUrl = getSiteUrl();
+  const serviceLd = {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: "AktifKoding Custom Software Development & Bug Fix Service",
+    serviceType: "Software Development, Bug Fixing, Feature Implementation, Technical Consulting",
+    description:
+      "Custom web & mobile application development, bug fixing, database optimization, and technical consulting with transparent milestone quotes and live developer chat.",
+    url: absoluteUrl("/order"),
+    provider: {
+      "@type": "Organization",
+      name: "AktifKoding",
+      url: `${siteUrl}/`,
+    },
+    areaServed: "ID",
+    offers: {
+      "@type": "Offer",
+      priceCurrency: "IDR",
+      price: "50000",
+      description: "Flexible project budget starting from Rp50.000",
+      url: absoluteUrl("/order/new"),
+    },
+  };
+  const breadcrumbLd = buildBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Order Proyek", path: "/order" },
+  ]);
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
+      <JsonLd data={serviceLd} />
+      <JsonLd data={breadcrumbLd} />
       {/* Hero */}
       <section className="card-glow relative overflow-hidden p-7 sm:p-10">
         <div className="hero-grid absolute inset-0 opacity-60" aria-hidden />
