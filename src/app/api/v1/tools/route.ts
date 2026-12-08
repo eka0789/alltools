@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getCatalog } from "@/lib/data";
 import { searchTools } from "@/lib/search";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { clientIp, rateLimitPersistent } from "@/lib/rate-limit";
 import { corsPreflight, errorJson, publicJson, slimTool } from "@/lib/public-api";
 
 export const runtime = "nodejs";
@@ -9,8 +9,9 @@ export const runtime = "nodejs";
 // GET /api/v1/tools — paginated public catalog with optional filters.
 // Params: page, perPage (≤100), category, tag, pricing, q, sort.
 export async function GET(req: NextRequest) {
-  if (!rateLimit(`public-api:${clientIp(req)}`, 60, 60_000).ok) {
-    return errorJson("rate limited", 429);
+  const limiter = await rateLimitPersistent(`public-api:${clientIp(req)}`, 60, 60_000);
+  if (!limiter.ok) {
+    return errorJson("rate limited", 429, limiter.retryAfter);
   }
 
   const sp = req.nextUrl.searchParams;

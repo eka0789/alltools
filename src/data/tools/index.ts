@@ -8,9 +8,11 @@ import { COVERAGE_TOOLS } from "./coverage";
 import { UI_UX_TOOLS } from "./ui-ux";
 import { REFS_TOOLS } from "./refs";
 import { DOMAINS_TOOLS } from "./domains";
+import { mergeToolMetaOverrides } from "../tool-metadata";
+import { slugify } from "../../lib/slug";
 import type { SeedTool } from "../types";
 
-export const ALL_SEED_TOOLS: SeedTool[] = [
+const RAW_SEED_TOOLS: SeedTool[] = [
   ...CORE_DEV_TOOLS,
   ...WEB_TOOLS,
   ...DATA_TOOLS,
@@ -22,3 +24,8 @@ export const ALL_SEED_TOOLS: SeedTool[] = [
   ...REFS_TOOLS,
   ...DOMAINS_TOOLS,
 ];
+
+export const ALL_SEED_TOOLS: SeedTool[] = mergeToolMetaOverrides(
+  RAW_SEED_TOOLS,
+  (t) => t.slug ?? slugify(t.n),
+);

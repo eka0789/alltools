@@ -26,6 +26,8 @@ export interface RepoAuditReport {
     hasCiWorkflow: boolean;
     hasTsConfig: boolean;
     hasReadme: boolean;
+    hasLockfile: boolean;
+    hasEnvExample: boolean;
   };
 }
 
@@ -290,6 +292,25 @@ export function auditPackageJson(
     });
   }
 
+  const scripts =
+    pkg.scripts && typeof pkg.scripts === "object" && !Array.isArray(pkg.scripts)
+      ? (pkg.scripts as Record<string, string>)
+      : {};
+  const scriptKeys = Object.keys(scripts);
+  const hasTypecheckScript =
+    scriptKeys.some((k) => /typecheck|check-types|tsc/i.test(k)) ||
+    Object.values(scripts).some((v) => typeof v === "string" && /\btsc\b/i.test(v));
+  if (allDeps.has("typescript") && !hasTypecheckScript) {
+    findings.push({
+      severity: "info",
+      category: "hygiene",
+      title: "Belum ada script `typecheck` di package.json",
+      detail: "TypeScript terpasang tetapi tidak ada skrip khusus seperti `\"typecheck\": \"tsc --noEmit\"`.",
+      suggestion: 'Tambahkan `"typecheck": "tsc --noEmit"` agar CI bisa memverifikasi tipe sebelum deploy.',
+      recommendedToolSlug: "typescript",
+    });
+  }
+
   let repoMeta: RepoAuditReport["repoMeta"] | undefined;
   if (repoCheck) {
     const lowerFiles = repoCheck.files.map((f) => f.toLowerCase());
@@ -297,6 +318,12 @@ export function auditPackageJson(
     const hasCiWorkflow = lowerFiles.some((f) => f.startsWith(".github/workflows"));
     const hasTsConfig = lowerFiles.includes("tsconfig.json");
     const hasReadme = lowerFiles.some((f) => f.startsWith("readme"));
+    const hasLockfile = lowerFiles.some((f) =>
+      ["package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb"].includes(f),
+    );
+    const hasEnvExample = lowerFiles.some((f) =>
+      f === ".env.example" || f === ".env.template" || f.endsWith("/.env.example"),
+    );
 
     repoMeta = {
       fullName: repoCheck.fullName,
@@ -306,7 +333,28 @@ export function auditPackageJson(
       hasCiWorkflow,
       hasTsConfig,
       hasReadme,
+      hasLockfile,
+      hasEnvExample,
     };
+
+    if (!hasLockfile) {
+      findings.push({
+        severity: "warning",
+        category: "security",
+        title: "Lockfile tidak ditemukan di root repository",
+        detail: "Tanpa package-lock.json / pnpm-lock.yaml, instalasi bisa menarik versi minor/patch yang berbeda.",
+        suggestion: "Commit lockfile resmi ke Git dan gunakan `npm ci` / `pnpm install --frozen-lockfile` di CI.",
+      });
+    }
+    if (!hasEnvExample) {
+      findings.push({
+        severity: "info",
+        category: "hygiene",
+        title: "Belum ada file .env.example",
+        detail: "Developer baru atau CI kesulitan mengetahui environment variable apa saja yang wajib diisi.",
+        suggestion: "Buat .env.example aman memakai .env Validator AktifKoding.",
+      });
+    }
 
     if (!hasCiWorkflow) {
       findings.push({
@@ -352,4 +400,26 @@ export function auditPackageJson(
       repoMeta,
     },
   };
+}
+
+export function formatAuditMarkdown(report: RepoAuditReport): string {
+  const lines = [
+    `# Repo Audit: ${report.packageName} (v${report.version})`,
+    "",
+    `- **Skor Kesehatan:** ${report.score}/100`,
+    `- **Dependensi:** ${report.dependencyCount} prod, ${report.devDependencyCount} dev`,
+    `- **Stack Terdeteksi:** ${report.detectedStack.join(", ") || "Umum / Custom"}`,
+    "",
+    `## Temuan (${report.findings.length})`,
+    "",
+  ];
+  if (report.findings.length === 0) {
+    lines.push("- Tidak ada isu dependensi atau kebersihan repository yang ditemukan.");
+  } else {
+    for (const f of report.findings) {
+      lines.push(`- **[${f.severity.toUpperCase()}] ${f.title}** — ${f.detail} _Saran: ${f.suggestion}_`);
+    }
+  }
+  lines.push("", "_Diaudit menggunakan AktifKoding Repo Audit (https://www.aktifkoding.biz.id/generators/repo-audit)_");
+  return lines.join("\n");
 }

@@ -65,7 +65,12 @@ export const metadata: Metadata = {
   // og:title/og:description, so tool/category/glossary cards get specific
   // copy instead of this root default everywhere.
   twitter: { card: "summary_large_image" },
-  alternates: { canonical: "/" },
+  alternates: {
+    canonical: "/",
+    types: {
+      "application/rss+xml": "/feed.xml",
+    },
+  },
 };
 
 const themeScript = `
@@ -88,7 +93,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
-      lang="en"
+      lang="id"
       suppressHydrationWarning
       className={`${fontSans.variable} ${fontMono.variable}`}
     >

@@ -11,18 +11,33 @@ interface QuickResult {
   description: string;
 }
 
+interface ResourceResult {
+  kind: "Guide" | "Snippet" | "Glossary";
+  title: string;
+  hint: string;
+  href: string;
+}
+
 const QUICK_LINKS = [
   { href: "/templates", label: "Project Templates", hint: "Production-ready starter packs" },
-  { href: "/generators", label: "Generators", hint: "Boilerplate, API Docs & Deploy Config" },
-  { href: "/ai-review", label: "AI Code Review", hint: "Security & code health analysis" },
+  { href: "/generators", label: "Generators & Micro-Tools", hint: "Boilerplate, .env Validator, cURL, HMAC" },
+  { href: "/generators/env-validator", label: ".env Validator & Zod", hint: "Leak check & schema generator" },
+  { href: "/generators/curl-converter", label: "cURL Converter", hint: "cURL → fetch / Axios / HTTPie" },
+  { href: "/generators/og-preview", label: "OpenGraph & Meta Preview", hint: "SERP preview & Next.js Metadata" },
+  { href: "/generators/webhook-hmac", label: "Webhook HMAC Debugger", hint: "DOKU v1 & HMAC-SHA256 verifier" },
+  { href: "/ai-review", label: "AI Code Review", hint: "Security & SARIF v2.1.0 analysis" },
+  { href: "/guides", label: "Engineering Guides", hint: "DOKU, Drizzle, SSE & CSP tutorials" },
+  { href: "/snippets", label: "Snippets & AI Rules", hint: ".cursorrules, AGENTS.md & patterns" },
+  { href: "/showcase", label: "Developer Showcase", hint: "Public developer stacks & profiles" },
+  { href: "/order", label: "Order Custom Project", hint: "Web apps, APIs, bug fixes & audits" },
   { href: "/pricing", label: "Pricing & Pro", hint: "Lifetime, Team & Templates" },
-  { href: "/account", label: "My Account", hint: "Purchases, downloads & team seats" },
+  { href: "/account", label: "My Account", hint: "Purchases, downloads & API keys" },
   { href: "/tools", label: "All tools", hint: "Browse the full directory" },
   { href: "/categories", label: "Categories", hint: "Browse by topic" },
   { href: "/glossary", label: "Glossary", hint: "Terms in plain English" },
   { href: "/collections", label: "Collections", hint: "Curated starter packs" },
   { href: "/stacks", label: "Stacks", hint: "Pick your stack" },
-  { href: "/developers", label: "Public API & MCP", hint: "JSON API & IDE server" },
+  { href: "/developers", label: "Public API & MCP", hint: "JSON API, IDE server & CLI" },
   { href: "/whats-new", label: "What's new", hint: "Latest catalog additions" },
   { href: "/ai-chat", label: "DevDict AI", hint: "Ask the assistant" },
   { href: "/favorites", label: "Your shortlist", hint: "Saved tools" },
@@ -36,9 +51,14 @@ export function CommandPalette() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [search, setSearch] = useState<{ q: string; items: QuickResult[] }>({
+  const [search, setSearch] = useState<{
+    q: string;
+    items: QuickResult[];
+    resources: ResourceResult[];
+  }>({
     q: "",
     items: [],
+    resources: [],
   });
   const [highlight, setHighlight] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -49,7 +69,7 @@ export function CommandPalette() {
   useEffect(() => {
     function open() {
       setQuery("");
-      setSearch({ q: "", items: [] });
+      setSearch({ q: "", items: [], resources: [] });
       setHighlight(0);
       setOpen(true);
     }
@@ -116,8 +136,11 @@ export function CommandPalette() {
           signal: controller.signal,
         });
         if (res.ok) {
-          const data = (await res.json()) as { items?: QuickResult[] };
-          setSearch({ q, items: data.items ?? [] });
+          const data = (await res.json()) as {
+            items?: QuickResult[];
+            resources?: ResourceResult[];
+          };
+          setSearch({ q, items: data.items ?? [], resources: data.resources ?? [] });
           setHighlight(0);
         }
       } catch {
@@ -134,7 +157,12 @@ export function CommandPalette() {
   const showQuickLinks = trimmed.length < 2;
   const isFetching = !showQuickLinks && search.q !== trimmed;
   const results = !isFetching && !showQuickLinks ? search.items : [];
-  const totalItems = showQuickLinks ? QUICK_LINKS.length : results.length;
+  const resources = !isFetching && !showQuickLinks ? search.resources : [];
+  const resultHrefs = [
+    ...results.map((r) => `/tools/${r.slug}`),
+    ...resources.map((res) => res.href),
+  ];
+  const totalItems = showQuickLinks ? QUICK_LINKS.length : resultHrefs.length;
 
   const go = useCallback(
     (href: string) => {
@@ -147,7 +175,7 @@ export function CommandPalette() {
   function onKeyDown(e: React.KeyboardEvent) {
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setHighlight((h) => Math.min(h + 1, totalItems - 1));
+      setHighlight((h) => Math.min(h + 1, Math.max(totalItems - 1, 0)));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setHighlight((h) => Math.max(h - 1, 0));
@@ -155,8 +183,8 @@ export function CommandPalette() {
       e.preventDefault();
       if (showQuickLinks) {
         go(QUICK_LINKS[highlight]?.href ?? "/tools");
-      } else if (results[highlight]) {
-        go(`/tools/${results[highlight].slug}`);
+      } else if (resultHrefs[highlight]) {
+        go(resultHrefs[highlight]);
       } else if (query.trim()) {
         go(`/search?q=${encodeURIComponent(query.trim())}`);
       }
@@ -231,37 +259,78 @@ export function CommandPalette() {
             <p className="px-3 py-6 text-center text-sm text-muted-foreground">
               Searching catalog…
             </p>
-          ) : results.length === 0 ? (
+          ) : results.length === 0 && resources.length === 0 ? (
             <p className="px-3 py-6 text-center text-sm text-muted-foreground">
               No matches. Press Enter to run a full search.
             </p>
           ) : (
             <>
-              <p className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Catalog results
-              </p>
-              {results.map((r, i) => (
-                <button
-                  key={r.slug}
-                  type="button"
-                  role="option"
-                  id={`palette-opt-${i}`}
-                  aria-selected={i === highlight}
-                  onMouseEnter={() => setHighlight(i)}
-                  onClick={() => go(`/tools/${r.slug}`)}
-                  className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm ${
-                    i === highlight ? "bg-muted" : ""
-                  }`}
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{r.name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {r.categoryName} — {r.description}
-                    </span>
-                  </span>
-                  <CornerDownLeft className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                </button>
-              ))}
+              {results.length > 0 && (
+                <>
+                  <p className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Catalog results
+                  </p>
+                  {results.map((r, i) => (
+                    <button
+                      key={r.slug}
+                      type="button"
+                      role="option"
+                      id={`palette-opt-${i}`}
+                      aria-selected={i === highlight}
+                      onMouseEnter={() => setHighlight(i)}
+                      onClick={() => go(`/tools/${r.slug}`)}
+                      className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm ${
+                        i === highlight ? "bg-muted" : ""
+                      }`}
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">{r.name}</span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {r.categoryName} — {r.description}
+                        </span>
+                      </span>
+                      <CornerDownLeft className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    </button>
+                  ))}
+                </>
+              )}
+              {resources.length > 0 && (
+                <>
+                  <p className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Guides, Snippets &amp; Glossary
+                  </p>
+                  {resources.map((res, j) => {
+                    const idx = results.length + j;
+                    return (
+                      <button
+                        key={`${res.kind}-${res.href}-${res.title}`}
+                        type="button"
+                        role="option"
+                        id={`palette-opt-${idx}`}
+                        aria-selected={idx === highlight}
+                        onMouseEnter={() => setHighlight(idx)}
+                        onClick={() => go(res.href)}
+                        className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm ${
+                          idx === highlight ? "bg-muted" : ""
+                        }`}
+                      >
+                        <span className="min-w-0">
+                          <span className="flex items-center gap-2">
+                            <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent">
+                              {res.kind}
+                            </span>
+                            <span className="truncate font-medium">{res.title}</span>
+                          </span>
+                          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                            {res.hint}
+                          </span>
+                        </span>
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                      </button>
+                    );
+                  })}
+                </>
+              )}
               <button
                 type="button"
                 onClick={() => go(`/search?q=${encodeURIComponent(query.trim())}`)}

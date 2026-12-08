@@ -1,12 +1,13 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, Scale, Share2, X } from "lucide-react";
+import { Check, Plus, Scale, Search, Share2, X } from "lucide-react";
 import { setCompare, useCompare } from "@/lib/client-store";
 import { useBulkTools, type BulkTool } from "@/lib/use-bulk-tools";
 import { ToolLogo } from "@/components/tool-logo";
+import { useLanguage } from "@/lib/i18n";
 import { PRICING_LABEL, PLATFORM_LABEL, type Pricing, type Platform } from "@/data/types";
 
 const PRESET_COMPARISONS = [
@@ -44,8 +45,38 @@ function Cell({ children }: { children: React.ReactNode }) {
 function CompareInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { lang } = useLanguage();
   const [localCompare, toggleLocal] = useCompare();
   const [copied, setCopied] = useState(false);
+  const [pickerQuery, setPickerQuery] = useState("");
+  const [pickerResults, setPickerResults] = useState<
+    { slug: string; name: string; categoryName: string }[]
+  >([]);
+
+  useEffect(() => {
+    const q = pickerQuery.trim();
+    if (q.length < 2) return;
+    const ctrl = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}&limit=6`, {
+          signal: ctrl.signal,
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            items?: { slug: string; name: string; categoryName: string }[];
+          };
+          setPickerResults(data.items ?? []);
+        }
+      } catch {
+        // ignore abort
+      }
+    }, 150);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [pickerQuery]);
 
   const urlToolsParam = searchParams.get("tools") ?? "";
   const urlSlugs = urlToolsParam
@@ -72,6 +103,23 @@ function CompareInner() {
     }
   }
 
+  function addSlug(slug: string) {
+    if (activeSlugs.includes(slug) || activeSlugs.length >= 4) return;
+    if (usingSharedUrl) {
+      const next = [...urlSlugs, slug].slice(0, 4);
+      router.replace(`/compare?tools=${encodeURIComponent(next.join(","))}`);
+    } else {
+      toggleLocal(slug);
+    }
+    setPickerQuery("");
+    setPickerResults([]);
+  }
+
+  const canonicalPairSlug =
+    ordered.length === 2
+      ? [ordered[0].slug, ordered[1].slug].sort((a, b) => a.localeCompare(b)).join("-vs-")
+      : null;
+
   async function copyShareLink() {
     if (activeSlugs.length === 0) return;
     const shareUrl = `${window.location.origin}/compare?tools=${encodeURIComponent(activeSlugs.join(","))}`;
@@ -84,20 +132,29 @@ function CompareInner() {
     }
   }
 
+  const visiblePickerResults = pickerQuery.trim().length >= 2 ? pickerResults : [];
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
             <Scale className="h-6 w-6 text-accent" />
-            Compare tools
+            {lang === "id" ? "Bandingkan Tools" : "Compare tools"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Pick up to 4 tools with the scale button on any tool card, compare side by side, or share the link with your team.
+            {lang === "id"
+              ? "Pilih hingga 4 tool lewat kolom pencarian di bawah atau tombol timbangan di kartu tool, lalu bagikan link perbandingannya."
+              : "Pick up to 4 tools with the search box below or the scale button on any tool card, compare side by side, or share the link."}
           </p>
         </div>
         {ordered.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
+            {canonicalPairSlug && (
+              <Link href={`/compare/${canonicalPairSlug}`} className="btn-secondary !py-1.5 text-xs">
+                Permanent SEO Page
+              </Link>
+            )}
             {usingSharedUrl && (
               <button
                 type="button"
@@ -114,6 +171,50 @@ function CompareInner() {
               {copied ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
               {copied ? "Share link copied!" : "Copy share link"}
             </button>
+          </div>
+        )}
+      </div>
+
+      {/* Inline quick tool picker so visitors can build comparisons directly */}
+      <div className="relative mt-6 max-w-md">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <input
+          type="search"
+          value={pickerQuery}
+          onChange={(e) => setPickerQuery(e.target.value)}
+          disabled={activeSlugs.length >= 4}
+          placeholder={
+            activeSlugs.length >= 4
+              ? "Maksimal 4 tool terpilih"
+              : "Tambah tool langsung (ketik Next.js, Drizzle, Docker...)"
+          }
+          aria-label="Tambah tool untuk dibandingkan"
+          className="input w-full pl-9 text-xs"
+        />
+        {visiblePickerResults.length > 0 && (
+          <div className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-xl border border-border bg-card shadow-xl">
+            {visiblePickerResults.map((item) => {
+              const selected = activeSlugs.includes(item.slug);
+              return (
+                <button
+                  key={item.slug}
+                  type="button"
+                  disabled={selected}
+                  onClick={() => addSlug(item.slug)}
+                  className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-muted disabled:opacity-50"
+                >
+                  <span>
+                    <span className="font-medium text-foreground">{item.name}</span>
+                    <span className="ml-2 text-muted-foreground">{item.categoryName}</span>
+                  </span>
+                  {selected ? (
+                    <span className="text-[11px] text-success">Selected</span>
+                  ) : (
+                    <Plus className="h-3.5 w-3.5 text-accent" />
+                  )}
+                </button>
+              );
+            })}
           </div>
         )}
       </div>

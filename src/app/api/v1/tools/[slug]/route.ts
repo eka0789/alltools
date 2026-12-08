@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { getToolBySlug } from "@/lib/data";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { clientIp, rateLimitPersistent } from "@/lib/rate-limit";
 import { corsPreflight, errorJson, publicJson, slimTool } from "@/lib/public-api";
 
 export const runtime = "nodejs";
@@ -10,8 +10,9 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ slug: string }> },
 ) {
-  if (!rateLimit(`public-api:${clientIp(req)}`, 60, 60_000).ok) {
-    return errorJson("rate limited", 429);
+  const limiter = await rateLimitPersistent(`public-api:${clientIp(req)}`, 60, 60_000);
+  if (!limiter.ok) {
+    return errorJson("rate limited", 429, limiter.retryAfter);
   }
   const { slug } = await params;
   const tool = getToolBySlug(slug.slice(0, 120));

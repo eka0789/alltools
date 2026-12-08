@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AiReviewClient } from "./client";
+import { LocalizedText } from "@/components/localized-text";
 
 export const metadata: Metadata = {
   title: "AI Code Review",
@@ -14,9 +15,10 @@ export default function AiReviewPage() {
       <header className="max-w-2xl">
         <h1 className="text-3xl font-bold tracking-tight">AI Code Review</h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          Tempel cuplikan kode dan dapatkan review: kerentanan keamanan, bug
-          logika, performa, dan kejelasan. Kode tidak disimpan — hanya diproses
-          untuk review ini.
+          <LocalizedText
+            id="Tempel cuplikan kode dan dapatkan review: kerentanan keamanan, bug logika, performa, dan kejelasan — lengkap dengan ekspor SARIF v2.1.0."
+            en="Paste a code snippet for security, reliability, performance, and maintainability analysis — complete with SARIF v2.1.0 export."
+          />
         </p>
       </header>
       <div className="mt-8">

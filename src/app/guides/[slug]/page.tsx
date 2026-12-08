@@ -6,6 +6,7 @@ import { GUIDES, getGuideBySlug } from "@/data/guides";
 import { getCatalog, type ToolWithMeta } from "@/lib/data";
 import { getTemplate } from "@/data/templates";
 import { ToolLogo } from "@/components/tool-logo";
+import { CopyButton } from "@/components/copy-button";
 import { CustomServiceCta } from "@/components/custom-service-cta";
 import { JsonLd } from "@/components/json-ld";
 import { buildBreadcrumbSchema } from "@/lib/seo";
@@ -105,19 +106,43 @@ export default async function GuideDetailPage({
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{guide.summary}</p>
       </header>
 
+      {guide.sections.length > 1 && (
+        <nav
+          aria-label="Daftar isi panduan"
+          className="mt-6 rounded-xl border border-border bg-muted/30 p-4 text-xs"
+        >
+          <p className="font-semibold uppercase tracking-wider text-muted-foreground">Daftar Isi</p>
+          <ol className="mt-2 space-y-1.5 pl-4 list-decimal">
+            {guide.sections.map((sec, idx) => (
+              <li key={sec.heading}>
+                <a href={`#sec-${idx + 1}`} className="text-muted-foreground hover:text-accent">
+                  {sec.heading}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+
       <article className="mt-8 space-y-8">
-        {guide.sections.map((sec) => (
-          <section key={sec.heading} className="space-y-3">
+        {guide.sections.map((sec, idx) => (
+          <section key={sec.heading} id={`sec-${idx + 1}`} className="scroll-mt-24 space-y-3">
             <h2 className="text-xl font-semibold tracking-tight">{sec.heading}</h2>
-            {sec.paragraphs.map((p, idx) => (
-              <p key={idx} className="text-sm leading-relaxed text-muted-foreground">
+            {sec.paragraphs.map((p, pidx) => (
+              <p key={pidx} className="text-sm leading-relaxed text-muted-foreground">
                 {p}
               </p>
             ))}
             {sec.code && (
-              <pre className="overflow-x-auto rounded-xl border border-border bg-muted/40 p-4 font-mono text-xs leading-relaxed">
-                <code>{sec.code.snippet}</code>
-              </pre>
+              <div className="overflow-hidden rounded-xl border border-border bg-muted/40">
+                <div className="flex items-center justify-between border-b border-border/70 px-3.5 py-2 text-[11px] text-muted-foreground">
+                  <span className="font-mono uppercase">{sec.code.lang}</span>
+                  <CopyButton text={sec.code.snippet} label={sec.code.lang} />
+                </div>
+                <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed">
+                  <code>{sec.code.snippet}</code>
+                </pre>
+              </div>
             )}
           </section>
         ))}

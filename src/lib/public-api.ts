@@ -18,9 +18,21 @@ export function corsPreflight(): NextResponse {
 
 export function publicJson(
   data: unknown,
-  { status = 200, cache = "public, max-age=120, s-maxage=600, stale-while-revalidate=3600" as string | null } = {},
+  {
+    status = 200,
+    cache = "public, max-age=120, s-maxage=600, stale-while-revalidate=3600" as string | null,
+    extraHeaders,
+  }: {
+    status?: number;
+    cache?: string | null;
+    extraHeaders?: Record<string, string>;
+  } = {},
 ): NextResponse {
-  const headers: Record<string, string> = { ...CORS_HEADERS };
+  const headers: Record<string, string> = {
+    ...CORS_HEADERS,
+    "X-RateLimit-Limit": "60",
+    ...(extraHeaders ?? {}),
+  };
   if (cache) headers["Cache-Control"] = cache;
   return NextResponse.json(data, { status, headers });
 }
@@ -63,6 +75,13 @@ export function slimTool(t: ToolWithMeta) {
   };
 }
 
-export function errorJson(message: string, status: number): NextResponse {
-  return publicJson({ error: message }, { status, cache: null });
+export function errorJson(message: string, status: number, retryAfter?: number): NextResponse {
+  return publicJson(
+    { error: message },
+    {
+      status,
+      cache: null,
+      extraHeaders: retryAfter && retryAfter > 0 ? { "Retry-After": String(retryAfter) } : undefined,
+    },
+  );
 }

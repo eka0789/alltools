@@ -72,6 +72,7 @@ Core pillars:
 - [cURL Converter](${siteUrl}/generators/curl-converter): Convert cURL commands to fetch(), Axios, or HTTPie locally in the browser.
 - [OpenGraph & Meta Previewer](${siteUrl}/generators/og-preview): Preview SERP snippets and generate Next.js Metadata or HTML meta tags.
 - [Webhook HMAC-SHA256 Debugger](${siteUrl}/generators/webhook-hmac): Compute and verify DOKU Checkout v1 and raw HMAC-SHA256 webhook signatures in the browser.
+- [.env Validator & Zod Schema](${siteUrl}/generators/env-validator): Audit .env files for public secret leaks, generate .env.example, and emit Zod TypeScript validation schemas.
 
 ## 3. Project Templates (${siteUrl}/templates)
 

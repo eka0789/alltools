@@ -100,6 +100,12 @@ const MICRO_TOOLS = [
     title: "Webhook HMAC-SHA256 Debugger",
     desc: "Hitung dan verifikasi signature HMAC-SHA256 DOKU Checkout v1 & webhook REST 100% di browser.",
   },
+  {
+    href: "/generators/env-validator",
+    icon: KeyRound,
+    title: ".env Validator & Zod Schema",
+    desc: "Deteksi kebocoran secret NEXT_PUBLIC_/VITE_, buat .env.example aman, dan ekspor validasi Zod TypeScript.",
+  },
 ];
 
 export default function GeneratorsPage() {

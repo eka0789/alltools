@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { respond } from "@/lib/chat/engine";
 import { enhanceReply, llmEnabled } from "@/lib/chat/llm";
 import type { ChatHistoryTurn } from "@/lib/chat/types";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { clientIp, rateLimitPersistent } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "payload too large" }, { status: 413 });
   }
 
-  const limiter = rateLimit(`chat:${clientIp(req)}`, 20, 60_000);
+  const limiter = await rateLimitPersistent(`chat:${clientIp(req)}`, 20, 60_000);
   if (!limiter.ok) {
     return NextResponse.json(
       { error: "rate limited" },

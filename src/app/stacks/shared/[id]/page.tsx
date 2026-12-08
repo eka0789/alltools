@@ -7,6 +7,7 @@ import { db } from "@/db/client";
 import { sharedStacks } from "@/db/schema";
 import { getCatalog, type ToolWithMeta } from "@/lib/data";
 import { ToolCardCompact } from "@/components/tool-card";
+import { SharedStackActions } from "./actions-bar";
 
 export const dynamic = "force-dynamic";
 
@@ -98,6 +99,12 @@ export default async function SharedStackPage({ params }: Props) {
           Buat stack sendiri
         </Link>
       </header>
+
+      <SharedStackActions
+        stackId={id}
+        title={stack.title}
+        tools={tools.map((t) => ({ slug: t.slug, name: t.name, url: t.url }))}
+      />
 
       {tools.length === 0 ? (
         <div className="card mt-8 p-6 text-sm text-muted-foreground">

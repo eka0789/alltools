@@ -9,6 +9,7 @@ import { COLLECTIONS } from "../src/data/collections";
 import { INSTALL_COMMANDS } from "../src/data/install-commands";
 import { GLOSSARY } from "../src/data/glossary";
 import { EDITORIAL } from "../src/data/editorial";
+import { TOOL_META_OVERRIDES } from "../src/data/tool-metadata";
 import { slugify } from "../src/lib/slug";
 
 let errors = 0;
@@ -90,6 +91,14 @@ for (const [slug, cmd] of Object.entries(INSTALL_COMMANDS)) {
   if (!bySlug.has(slug)) fail(`install command key "${slug}" does not match any tool slug`);
   if (typeof cmd !== "string" || cmd.length < 3 || cmd.length > 300) {
     fail(`install command for "${slug}" is malformed`);
+  }
+}
+
+// ── Metadata overrides ───────────────────────────────────────────────────
+for (const [slug, patch] of Object.entries(TOOL_META_OVERRIDES)) {
+  if (!bySlug.has(slug)) fail(`tool metadata override key "${slug}" does not match any tool slug`);
+  for (const alt of patch.alt ?? []) {
+    if (!bySlug.has(alt)) fail(`tool metadata override "${slug}": alt references unknown slug "${alt}"`);
   }
 }
 

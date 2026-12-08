@@ -1,14 +1,15 @@
 import { NextRequest } from "next/server";
 import { getCatalog } from "@/lib/data";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { clientIp, rateLimitPersistent } from "@/lib/rate-limit";
 import { corsPreflight, errorJson, publicJson } from "@/lib/public-api";
 
 export const runtime = "nodejs";
 
 // GET /api/v1/categories — taxonomy with live tool counts.
 export async function GET(req: NextRequest) {
-  if (!rateLimit(`public-api:${clientIp(req)}`, 60, 60_000).ok) {
-    return errorJson("rate limited", 429);
+  const limiter = await rateLimitPersistent(`public-api:${clientIp(req)}`, 60, 60_000);
+  if (!limiter.ok) {
+    return errorJson("rate limited", 429, limiter.retryAfter);
   }
   const { categories, subcategories, total } = getCatalog();
   return publicJson({

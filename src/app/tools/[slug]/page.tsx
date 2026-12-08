@@ -33,7 +33,9 @@ import { CopyButton } from "@/components/copy-button";
 import { RecentlyViewedStrip, RecentlyViewedTracker } from "@/components/recently-viewed";
 import { TrackView } from "@/components/track-view";
 import { ToolCommunity } from "@/components/tool-community";
+import { LocalizedText } from "@/components/localized-text";
 import { getToolBySlug, getCatalog } from "@/lib/data";
+import { getToolReviewAggregate } from "@/lib/tool-community";
 import { lookupRedirect } from "@/lib/redirects";
 import { PLATFORM_LABEL, type Platform } from "@/data/types";
 import { formatCompact, formatDate, formatNumberExact, monthsSince } from "@/lib/slug";
@@ -90,7 +92,7 @@ function LinkButton({
   );
 }
 
-function MetaRow({ label, children }: { label: string; children: React.ReactNode }) {
+function MetaRow({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 border-b border-border py-2.5 last:border-0">
       <dt className="text-sm text-muted-foreground">{label}</dt>
@@ -115,6 +117,7 @@ export default async function ToolPage({ params }: Props) {
     slugs.map((s) => catalog.bySlug.get(s)).filter((t): t is NonNullable<typeof t> => !!t);
   const alternatives = resolve(tool.alternatives);
   const related = resolve(tool.relatedTools);
+  const reviewAggregate = await getToolReviewAggregate(tool.slug);
 
   // Only emit an Offer when it is factually expressible: free = price 0.
   // Freemium/paid would need a real price we don't claim to know, and an
@@ -132,6 +135,17 @@ export default async function ToolPage({ params }: Props) {
     ...(tool.openSource ? { license: "https://opensource.org/licenses" } : {}),
     ...(tool.pricing === "free"
       ? { offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } }
+      : {}),
+    ...(reviewAggregate.reviewCount > 0 && reviewAggregate.avgRating !== null
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: reviewAggregate.avgRating,
+            reviewCount: reviewAggregate.reviewCount,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
       : {}),
   };
   const breadcrumbLd = buildBreadcrumbSchema([
@@ -252,7 +266,7 @@ export default async function ToolPage({ params }: Props) {
           {tool.useCases.length > 0 && (
             <section className="card p-5">
               <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                Useful for
+                <LocalizedText id="Cocok untuk" en="Useful for" />
               </h2>
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                 {tool.useCases.map((u) => (
@@ -269,14 +283,14 @@ export default async function ToolPage({ params }: Props) {
           {(tool.pros.length > 0 || tool.cons.length > 0) && (
             <section className="card p-5">
               <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                Strengths &amp; trade-offs
+                <LocalizedText id="Kelebihan & Trade-off" en="Strengths & trade-offs" />
               </h2>
               <div className="mt-3 grid gap-6 sm:grid-cols-2">
                 {tool.pros.length > 0 && (
                   <div>
                     <h3 className="flex items-center gap-1.5 text-xs font-semibold text-success">
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      Where it shines
+                      <LocalizedText id="Kelebihan utama" en="Where it shines" />
                     </h3>
                     <ul className="mt-2 space-y-2">
                       {tool.pros.map((p) => (
@@ -292,7 +306,7 @@ export default async function ToolPage({ params }: Props) {
                   <div>
                     <h3 className="flex items-center gap-1.5 text-xs font-semibold text-warning">
                       <TriangleAlert className="h-3.5 w-3.5" />
-                      Watch out for
+                      <LocalizedText id="Perlu diperhatikan" en="Watch out for" />
                     </h3>
                     <ul className="mt-2 space-y-2">
                       {tool.cons.map((c) => (
@@ -315,7 +329,7 @@ export default async function ToolPage({ params }: Props) {
           {alternatives.length > 0 && (
             <section>
               <h2 className="mb-3 text-lg font-semibold tracking-tight">
-                Alternatives to {tool.name}
+                <LocalizedText id={`Alternatif untuk ${tool.name}`} en={`Alternatives to ${tool.name}`} />
               </h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 {alternatives.map((alt) => (
@@ -340,7 +354,9 @@ export default async function ToolPage({ params }: Props) {
           {/* Related */}
           {related.length > 0 && (
             <section>
-              <h2 className="mb-3 text-lg font-semibold tracking-tight">Related Tools</h2>
+              <h2 className="mb-3 text-lg font-semibold tracking-tight">
+                <LocalizedText id="Tools Terkait" en="Related Tools" />
+              </h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 {related.map((rel) => (
                   <Link
@@ -369,22 +385,24 @@ export default async function ToolPage({ params }: Props) {
         <aside>
           <div className="card p-5 lg:sticky lg:top-20">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              Details
+              <LocalizedText id="Detail Tool" en="Details" />
             </h2>
             <dl className="mt-2">
-              <MetaRow label="Category">
+              <MetaRow label={<LocalizedText id="Kategori" en="Category" />}>
                 <Link href={`/categories/${tool.categorySlug}`} className="hover:text-accent">
                   {tool.categoryName}
                 </Link>
               </MetaRow>
               {tool.subcategoryName && (
-                <MetaRow label="Subcategory">{tool.subcategoryName}</MetaRow>
+                <MetaRow label={<LocalizedText id="Subkategori" en="Subcategory" />}>
+                  {tool.subcategoryName}
+                </MetaRow>
               )}
-              <MetaRow label="Pricing">
+              <MetaRow label={<LocalizedText id="Harga" en="Pricing" />}>
                 <PricingBadge pricing={tool.pricing} />
               </MetaRow>
               <MetaRow label="Open Source">
-                {tool.openSource ? "Yes" : "No"}
+                {tool.openSource ? <LocalizedText id="Ya" en="Yes" /> : <LocalizedText id="Tidak" en="No" />}
               </MetaRow>
               {tool.githubStars !== null && (
                 <MetaRow label="GitHub stars">
@@ -438,17 +456,17 @@ export default async function ToolPage({ params }: Props) {
                 </MetaRow>
               )}
               <MetaRow label="Self-hostable">
-                {tool.selfHosted ? "Yes" : "No"}
+                {tool.selfHosted ? <LocalizedText id="Ya" en="Yes" /> : <LocalizedText id="Tidak" en="No" />}
               </MetaRow>
               {tool.platforms.length > 0 && (
-                <MetaRow label="Platforms">
+                <MetaRow label={<LocalizedText id="Platform" en="Platforms" />}>
                   {tool.platforms
                     .map((p) => PLATFORM_LABEL[p as Platform] ?? p)
                     .join(" · ")}
                 </MetaRow>
               )}
               {tool.languages.length > 0 && (
-                <MetaRow label="Languages">
+                <MetaRow label={<LocalizedText id="Bahasa" en="Languages" />}>
                   <span className="flex flex-wrap justify-end gap-1">
                     {tool.languages.map((l) => (
                       <Link key={l} href={`/search?lang=${encodeURIComponent(l)}`} className="tag-badge hover:text-accent">
@@ -459,7 +477,7 @@ export default async function ToolPage({ params }: Props) {
                 </MetaRow>
               )}
               {tool.frameworks.length > 0 && (
-                <MetaRow label="Frameworks">
+                <MetaRow label={<LocalizedText id="Framework" en="Frameworks" />}>
                   <span className="flex flex-wrap justify-end gap-1">
                     {tool.frameworks.map((f) => (
                       <Link key={f} href={`/search?framework=${encodeURIComponent(f)}`} className="tag-badge hover:text-accent">

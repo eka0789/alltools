@@ -1,5 +1,5 @@
 import { and, desc, eq, sql } from "drizzle-orm";
-import { db } from "@/db/client";
+import { db, DB_ACTIVE } from "@/db/client";
 import { ensureGrowthSchema } from "@/db/ensure-growth-schema";
 import { toolReviews, toolUpvotes, type ToolReviewRow } from "@/db/schema";
 import { sanitizePlainText } from "./project-orders/validation";
@@ -146,4 +146,34 @@ export async function deleteToolReview(toolSlug: string, userId: number): Promis
     .where(and(eq(toolReviews.toolSlug, toolSlug), eq(toolReviews.userId, userId)))
     .returning({ id: toolReviews.id });
   return deleted.length > 0;
+}
+
+/**
+ * Lightweight public aggregate rating query used for verified JSON-LD
+ * `AggregateRating` on tool detail pages. Returns nulls cleanly when DB is
+ * inactive or unreviewed (never fabricates ratings).
+ */
+export async function getToolReviewAggregate(
+  toolSlug: string,
+): Promise<{ reviewCount: number; avgRating: number | null }> {
+  if (!DB_ACTIVE) return { reviewCount: 0, avgRating: null };
+  try {
+    await ensureGrowthSchema();
+    const rows = await db
+      .select({
+        n: sql<number>`count(*)`,
+        avg: sql<number | null>`avg(${toolReviews.rating})`,
+      })
+      .from(toolReviews)
+      .where(eq(toolReviews.toolSlug, toolSlug));
+    const reviewCount = Number(rows[0]?.n ?? 0);
+    const rawAvg = rows[0]?.avg;
+    const avgRating =
+      reviewCount > 0 && rawAvg !== null && rawAvg !== undefined
+        ? Number(Number(rawAvg).toFixed(1))
+        : null;
+    return { reviewCount, avgRating };
+  } catch {
+    return { reviewCount: 0, avgRating: null };
+  }
 }

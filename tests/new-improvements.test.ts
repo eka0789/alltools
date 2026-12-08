@@ -17,6 +17,8 @@ import {
   sha256Base64,
 } from "@/lib/generators/webhook-hmac";
 import { heuristicReview, toSarifReport } from "@/lib/ai-review";
+import { analyzeEnvFile } from "@/lib/generators/env-validator";
+import { auditPackageJson, formatAuditMarkdown } from "@/lib/generators/repo-audit";
 import { POST as mcpPost } from "@/app/api/mcp/route";
 
 describe("cURL converter micro-tool", () => {
@@ -121,5 +123,46 @@ describe("Expanded MCP server tools", () => {
       result: { content: { text: string }[] };
     };
     expect(callJson.result.content[0].text).toContain(".cursorrules");
+  });
+});
+
+describe(".env Validator & Zod schema generator", () => {
+  it("flags public secret leaks, creates redacted .env.example, and emits typed Zod schema", () => {
+    const sample = [
+      "NODE_ENV=production",
+      "PORT=3000",
+      "DATABASE_URL=https://db.example.com",
+      "NEXT_PUBLIC_API_SECRET=my_super_secret",
+    ].join("\n");
+    const res = analyzeEnvFile(sample);
+    expect(res.securityAlerts.some((a) => a.key === "NEXT_PUBLIC_API_SECRET")).toBe(true);
+    expect(res.envExample).not.toContain("my_super_secret");
+    expect(res.zodSchema).toContain("PORT: z.coerce.number().int().positive()");
+    expect(res.zodSchema).toContain("DATABASE_URL: z.string().url()");
+  });
+});
+
+describe("Enhanced repo-audit lockfile, scripts, and Markdown export", () => {
+  it("detects missing lockfile, typecheck script, and formats Markdown summary", () => {
+    const pkg = JSON.stringify({
+      name: "demo-app",
+      version: "1.0.0",
+      dependencies: { next: "^16.0.0" },
+      devDependencies: { typescript: "^5.0.0" },
+    });
+    const out = auditPackageJson(pkg, {
+      fullName: "org/demo-app",
+      stars: 10,
+      defaultBranch: "main",
+      files: ["package.json", "tsconfig.json"],
+    });
+    expect(out.ok).toBe(true);
+    if (out.ok) {
+      expect(out.report.repoMeta?.hasLockfile).toBe(false);
+      expect(out.report.findings.some((f) => f.title.includes("Lockfile"))).toBe(true);
+      expect(out.report.findings.some((f) => f.title.includes("typecheck"))).toBe(true);
+      const md = formatAuditMarkdown(out.report);
+      expect(md).toContain("# Repo Audit: demo-app (v1.0.0)");
+    }
   });
 });

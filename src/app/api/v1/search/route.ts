@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { searchTools } from "@/lib/search";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { clientIp, rateLimitPersistent } from "@/lib/rate-limit";
 import { corsPreflight, errorJson, publicJson, slimTool } from "@/lib/public-api";
 
 export const runtime = "nodejs";
@@ -8,8 +8,9 @@ export const runtime = "nodejs";
 // GET /api/v1/search?q= — full-text search (fuzzy, synonyms, intents).
 // Params: q (required), limit (≤25), category, tag, pricing.
 export async function GET(req: NextRequest) {
-  if (!rateLimit(`public-api:${clientIp(req)}`, 60, 60_000).ok) {
-    return errorJson("rate limited", 429);
+  const limiter = await rateLimitPersistent(`public-api:${clientIp(req)}`, 60, 60_000);
+  if (!limiter.ok) {
+    return errorJson("rate limited", 429, limiter.retryAfter);
   }
   const sp = req.nextUrl.searchParams;
   const q = (sp.get("q") ?? "").trim().slice(0, 200);

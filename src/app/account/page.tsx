@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { LogOut } from "lucide-react";
 import { db } from "@/db/client";
-import { orders, teamInvites, teamMembers, teams, users } from "@/db/schema";
+import { orders, teamInvites, teamMembers, teams, userProfiles, users } from "@/db/schema";
+import { ensureProjectOrderSchema } from "@/db/ensure-project-order-schema";
+import { listAiReviewHistory } from "@/lib/ai-review-history";
 import { getSessionUser } from "@/lib/auth";
 import { getUserAccess } from "@/lib/entitlements";
 import { getProduct, formatIdr } from "@/lib/products";
@@ -46,10 +48,24 @@ export default async function AccountPage() {
   const user = await getSessionUser();
   if (!user) redirect("/login?next=/account");
 
-  const [myOrders, access] = await Promise.all([
+  const [myOrders, access, reviewHistory, profileRows] = await Promise.all([
     db.select().from(orders).where(eq(orders.userId, user.id)),
     getUserAccess(user.id),
+    listAiReviewHistory(user.id, 5).catch(() => []),
+    ensureProjectOrderSchema()
+      .then(() =>
+        db
+          .select({
+            username: userProfiles.username,
+            publicProfileEnabled: userProfiles.publicProfileEnabled,
+          })
+          .from(userProfiles)
+          .where(eq(userProfiles.userId, user.id))
+          .limit(1),
+      )
+      .catch(() => []),
   ]);
+  const publicProfile = profileRows[0];
   myOrders.sort((a, b) => b.createdAt - a.createdAt);
 
   // Tim yang dimiliki / diikuti (filtered via inArray — no full-table scan)
@@ -102,6 +118,15 @@ export default async function AccountPage() {
           <Link href="/favorites" className="btn-secondary text-xs">
             Shortlist
           </Link>
+          {publicProfile?.publicProfileEnabled && publicProfile.username ? (
+            <Link href={`/u/${publicProfile.username}`} className="btn-secondary text-xs">
+              Profil Publik
+            </Link>
+          ) : (
+            <Link href="/dashboard/profile" className="btn-secondary text-xs">
+              Buat Profil Publik
+            </Link>
+          )}
           <form action={signOutAction}>
             <button type="submit" className="btn-secondary text-xs">
               <LogOut className="h-3.5 w-3.5" />
@@ -272,6 +297,52 @@ export default async function AccountPage() {
 
       <AffiliatePanel />
       <ApiKeysPanel />
+
+      {/* Riwayat AI Code Review */}
+      <section className="card mt-6 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold">Riwayat AI Code Review Terbaru</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Audit kode tersimpan dari web AI Review dan CLI AktifKoding.
+            </p>
+          </div>
+          <Link href="/ai-review" className="btn-secondary !py-1.5 text-xs">
+            Buka AI Code Review
+          </Link>
+        </div>
+        {reviewHistory.length === 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Belum ada riwayat tersimpan. Jalankan AI Code Review saat login (atau via API key CLI)
+            untuk menyimpannya di sini.
+          </p>
+        ) : (
+          <ul className="mt-3 divide-y divide-border text-sm">
+            {reviewHistory.map((item) => (
+              <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <div className="min-w-0">
+                  <p className="truncate font-mono text-xs font-semibold">{item.title}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {item.language} · {item.mode} · {item.findings.length} temuan ·{" "}
+                    {new Date(item.createdAt).toLocaleDateString("id-ID")}
+                  </p>
+                </div>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold ${
+                    item.score >= 80
+                      ? "bg-emerald-500/10 text-emerald-400"
+                      : item.score >= 55
+                        ? "bg-amber-500/10 text-amber-400"
+                        : "bg-rose-500/10 text-rose-400"
+                  }`}
+                >
+                  {item.score}/100
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

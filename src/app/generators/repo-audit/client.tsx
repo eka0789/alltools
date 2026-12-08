@@ -5,14 +5,20 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
+  Check,
   CheckCircle2,
+  Copy,
   FolderGit2,
   Loader2,
   ScanSearch,
   Sparkles,
   Wrench,
 } from "lucide-react";
-import { auditPackageJson, type RepoAuditReport } from "@/lib/generators/repo-audit";
+import {
+  auditPackageJson,
+  formatAuditMarkdown,
+  type RepoAuditReport,
+} from "@/lib/generators/repo-audit";
 import { ToolLogo } from "@/components/tool-logo";
 
 interface CatalogToolInfo {
@@ -57,6 +63,7 @@ export function RepoAuditClient({
   const [remoteReport, setRemoteReport] = useState<RepoAuditReport | null>(null);
   const [remoteTools, setRemoteTools] = useState<CatalogToolInfo[]>([]);
   const [remoteError, setRemoteError] = useState<string | null>(null);
+  const [copiedMd, setCopiedMd] = useState(false);
 
   const localAudit = useMemo(() => auditPackageJson(rawJson), [rawJson]);
 
@@ -237,13 +244,37 @@ export function RepoAuditClient({
               <span className="tag-badge">
                 tsconfig: {activeReport.repoMeta.hasTsConfig ? "Ada" : "Belum"}
               </span>
+              <span className="tag-badge">
+                Lockfile: {activeReport.repoMeta.hasLockfile ? "Ada" : "Belum"}
+              </span>
+              <span className="tag-badge">
+                .env.example: {activeReport.repoMeta.hasEnvExample ? "Ada" : "Belum"}
+              </span>
             </div>
           )}
 
           <section className="card space-y-3 p-5">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              Temuan Audit ({activeReport.findings.length})
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                Temuan Audit ({activeReport.findings.length})
+              </h2>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(formatAuditMarkdown(activeReport));
+                    setCopiedMd(true);
+                    setTimeout(() => setCopiedMd(false), 1800);
+                  } catch {
+                    // ignore
+                  }
+                }}
+                className="btn-secondary !py-1 text-xs"
+              >
+                {copiedMd ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedMd ? "Markdown tersalin" : "Salin Laporan Markdown"}
+              </button>
+            </div>
             {activeReport.findings.length === 0 ? (
               <p className="flex items-center gap-2 text-sm text-emerald-400">
                 <CheckCircle2 className="h-4 w-4" />

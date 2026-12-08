@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db, DB_ACTIVE } from "@/db/client";
 import { feedback } from "@/db/schema";
 import { getCatalog } from "@/lib/data";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { clientIp, rateLimitPersistent } from "@/lib/rate-limit";
 import { notifyAdmin } from "@/lib/notifications";
 
 export const runtime = "nodejs";
@@ -13,11 +13,11 @@ const TYPES = new Set(["broken_link", "edit_suggestion"]);
 // Receives "Report broken link" / "Suggest edit" submissions from tool
 // pages. Shown to moderators in the admin dashboard.
 export async function POST(req: NextRequest) {
-  const limiter = rateLimit(`feedback:${clientIp(req)}`, 10, 60 * 60_000);
+  const limiter = await rateLimitPersistent(`feedback:${clientIp(req)}`, 10, 60 * 60_000);
   if (!limiter.ok) {
     return NextResponse.json(
       { ok: false, error: "Too many reports — please try again later." },
-      { status: 429 },
+      { status: 429, headers: { "Retry-After": String(limiter.retryAfter) } },
     );
   }
 

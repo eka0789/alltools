@@ -1,5 +1,6 @@
 import { getCatalog } from "@/lib/data";
 import { COLLECTIONS } from "@/data/collections";
+import { GUIDES } from "@/data/guides";
 import { siteUrl } from "@/lib/email";
 
 export const runtime = "nodejs";
@@ -23,16 +24,32 @@ export async function GET() {
   const newest = [...tools]
     .filter((t) => t.status !== "deprecated")
     .sort((a, b) => b.createdAt - a.createdAt)
-    .slice(0, 50);
+    .slice(0, 45);
 
-  const items = newest
+  const guideEntries = GUIDES.map((g) => ({
+    title: `[Guide] ${g.title}`,
+    link: `${base}/guides/${g.slug}`,
+    description: g.summary,
+    date: new Date(g.publishedAt).getTime(),
+  }));
+
+  const toolEntries = newest.map((t) => ({
+    title: `${t.name} — ${t.categoryName}`,
+    link: `${base}/tools/${t.slug}`,
+    description: t.description,
+    date: t.createdAt,
+  }));
+
+  const items = [...guideEntries, ...toolEntries]
+    .sort((a, b) => b.date - a.date)
+    .slice(0, 50)
     .map(
-      (t) => `    <item>
-      <title>${escapeXml(t.name)} — ${escapeXml(t.categoryName)}</title>
-      <link>${base}/tools/${t.slug}</link>
-      <guid isPermaLink="true">${base}/tools/${t.slug}</guid>
-      <description>${escapeXml(t.description)}</description>
-      <pubDate>${new Date(t.createdAt).toUTCString()}</pubDate>
+      (entry) => `    <item>
+      <title>${escapeXml(entry.title)}</title>
+      <link>${entry.link}</link>
+      <guid isPermaLink="true">${entry.link}</guid>
+      <description>${escapeXml(entry.description)}</description>
+      <pubDate>${new Date(entry.date).toUTCString()}</pubDate>
     </item>`,
     )
     .join("\n");
@@ -40,11 +57,11 @@ export async function GET() {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>AktifKoding — Developer Tools Pro</title>
+    <title>AktifKoding — Developer Tools &amp; Engineering Guides</title>
     <link>${base}</link>
     <atom:link href="${base}/feed.xml" rel="self" type="application/rss+xml" />
-    <description>Newest of ${total} curated developer tools, resources and AI services. Curated collections: ${escapeXml(COLLECTIONS.map((c) => c.title).join(", "))}.</description>
-    <language>en</language>
+    <description>Newest of ${total} curated developer tools and engineering guides. Curated collections: ${escapeXml(COLLECTIONS.map((c) => c.title).join(", "))}.</description>
+    <language>id</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
 ${items}
   </channel>

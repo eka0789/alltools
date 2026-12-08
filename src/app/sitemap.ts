@@ -60,6 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/generators/curl-converter`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.7 },
     { url: `${base}/generators/og-preview`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.7 },
     { url: `${base}/generators/webhook-hmac`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${base}/generators/env-validator`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.7 },
     { url: `${base}/showcase`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.65 },
     { url: `${base}/snippets`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.75 },
     { url: `${base}/order`, lastModified: catalogDate, changeFrequency: "weekly", priority: 0.8 },

@@ -5,7 +5,7 @@ import { GLOSSARY } from "@/data/glossary";
 import { CODE_SNIPPETS } from "@/data/snippets";
 import { matchStack, STACKS } from "@/lib/stacks";
 import { generateBoilerplate, slugifyProjectName } from "@/lib/generators/boilerplate";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { clientIp, rateLimitPersistent } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -339,10 +339,11 @@ function formatDateSafe(ms: number | null): string {
 }
 
 export async function POST(req: NextRequest) {
-  if (!rateLimit(`mcp:${clientIp(req)}`, 120, 60_000).ok) {
+  const limiter = await rateLimitPersistent(`mcp:${clientIp(req)}`, 120, 60_000);
+  if (!limiter.ok) {
     return NextResponse.json(
       { jsonrpc: "2.0", id: null, error: { code: -32000, message: "rate limited" } },
-      { status: 429, headers: CORS_HEADERS },
+      { status: 429, headers: { ...CORS_HEADERS, "Retry-After": String(limiter.retryAfter) } },
     );
   }
 
