@@ -10,6 +10,7 @@ import toolkitLoopAnimation from "@/data/lottie/toolkit-loop.json";
 import { ToolCard, ToolCardCompact } from "@/components/tool-card";
 import { CategoryIcon } from "@/components/category-icon";
 import { JsonLd } from "@/components/json-ld";
+import { LocalizedText } from "@/components/localized-text";
 import { getCatalog } from "@/lib/data";
 import { STACKS } from "@/lib/stacks";
 import { COLLECTIONS } from "@/data/collections";
@@ -117,14 +118,17 @@ export default function HomePage() {
             </div>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
               <Link href="/tools" className="btn-primary text-xs sm:text-sm">
-                Explore {total.toLocaleString()} Tools
+                <LocalizedText
+                  id={`Jelajahi ${total.toLocaleString()} Tools`}
+                  en={`Explore ${total.toLocaleString()} Tools`}
+                />
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <Link href="/ai-review" className="btn-secondary text-xs sm:text-sm">
-                Try AI Code Review
+                <LocalizedText id="Coba AI Code Review" en="Try AI Code Review" />
               </Link>
               <Link href="/order" className="btn-secondary text-xs sm:text-sm">
-                Order Custom Project
+                <LocalizedText id="Order Proyek Kustom" en="Order Custom Project" />
               </Link>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs">
@@ -410,10 +414,16 @@ export default function HomePage() {
           <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-center">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-accent">
-                Built for Real Engineering Workflows
+                <LocalizedText
+                  id="Dibangun untuk Alur Kerja Nyata"
+                  en="Built for Real Engineering Workflows"
+                />
               </p>
               <h2 className="mt-2 text-2xl font-bold tracking-tight">
-                Why developers choose AktifKoding
+                <LocalizedText
+                  id="Mengapa developer memilih AktifKoding"
+                  en="Why developers choose AktifKoding"
+                />
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                 AktifKoding combines an editorially curated developer directory with practical

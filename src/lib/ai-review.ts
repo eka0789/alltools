@@ -3,9 +3,11 @@
 // gagal parse → fallback heuristik. Review TIDAK mengubah kode pengguna.
 
 export type Severity = "critical" | "warning" | "info";
+export type FindingCategory = "security" | "performance" | "reliability" | "maintainability";
 
 export interface ReviewFinding {
   severity: Severity;
+  category?: FindingCategory;
   title: string;
   detail: string;
   line?: number;
@@ -17,11 +19,13 @@ export interface ReviewResult {
   summary: string;
   score: number; // 0-100, makin tinggi makin sehat
   findings: ReviewFinding[];
+  categoryBreakdown?: Record<FindingCategory, number>;
 }
 
 interface Rule {
   pattern: RegExp;
   severity: Severity;
+  category: FindingCategory;
   title: string;
   detail: string;
   suggestion?: string;
@@ -31,6 +35,7 @@ const RULES: Rule[] = [
   {
     pattern: /\beval\s*\(/,
     severity: "critical",
+    category: "security",
     title: "eval() terdeteksi",
     detail: "eval mengeksekusi string apa pun sebagai kode — pintu injeksi. Pakai JSON.parse, parser, atau mapping eksplisit.",
     suggestion: "const parsed = JSON.parse(input);",
@@ -38,12 +43,14 @@ const RULES: Rule[] = [
   {
     pattern: /new\s+Function\s*\(/,
     severity: "critical",
+    category: "security",
     title: "new Function() terdeteksi",
     detail: "Sama berbahayanya dengan eval — kode dinamis dari string tidak bisa diaudit.",
   },
   {
     pattern: /\.innerHTML\s*=/,
     severity: "critical",
+    category: "security",
     title: "Penugasan innerHTML",
     detail: "Rentan XSS bila sumber string menyentuh input pengguna. Gunakan textContent atau sanitasi (DOMPurify).",
     suggestion: "el.textContent = userInput;",
@@ -51,12 +58,14 @@ const RULES: Rule[] = [
   {
     pattern: /dangerouslySetInnerHTML/,
     severity: "warning",
+    category: "security",
     title: "dangerouslySetInnerHTML digunakan",
     detail: "Di React ini XSS by design. Pastikan kontennya sanitasi dan benar-benar perlu HTML kaya.",
   },
   {
     pattern: /child_process|exec\s*\(/,
     severity: "critical",
+    category: "security",
     title: "Eksekusi shell",
     detail: "exec/execSync dengan interpolasi string = command injection. Pakai execFile dengan array argumen.",
     suggestion: 'execFile("git", ["status", "--short"]);',
@@ -64,20 +73,62 @@ const RULES: Rule[] = [
   {
     pattern: /(SELECT|INSERT|UPDATE|DELETE)\s+.*\$\{|\+\s*req\.|\+\s*request\.|query\s*\+\s*/,
     severity: "critical",
+    category: "security",
     title: "Kemungkinan SQL injection",
     detail: "Query SQL dibangun dari konkatenasi/interpolasi. Gunakan parameterized query ($1, ?, :param).",
     suggestion: 'await db.query("SELECT * FROM users WHERE id = $1", [userId]);',
   },
   {
+    pattern: /sql\.raw\s*\([^)]*\$\{/,
+    severity: "critical",
+    category: "security",
+    title: "Interpolasi pada sql.raw()",
+    detail: "sql.raw() dengan template string berisiko SQL injection. Gunakan tagged template sql`...` atau parameter binding Drizzle.",
+    suggestion: "await db.execute(sql`SELECT * FROM items WHERE id = ${id}`);",
+  },
+  {
     pattern: /(api[_-]?key|secret|password|token)\s*[:=]\s*["'][A-Za-z0-9_\-]{16,}["']/i,
     severity: "critical",
+    category: "security",
     title: "Kredensial tertulis di kode",
     detail: "Secret keras di source akan terbawa ke git history. Pindahkan ke environment variable.",
     suggestion: "const apiKey = process.env.API_KEY;",
   },
   {
+    pattern: /NEXT_PUBLIC_[A-Z0-9_]*(SECRET|TOKEN|PRIVATE|PASSWORD)/,
+    severity: "critical",
+    category: "security",
+    title: "Potensi kebocoran secret lewat NEXT_PUBLIC_",
+    detail: "Variabel berawalan NEXT_PUBLIC_ di-inline ke bundle browser client. Pindahkan kredensial sensitif ke env server-only.",
+    suggestion: "const secret = process.env.API_SECRET;",
+  },
+  {
+    pattern: /(token|secret|password|otp|session|apiKey)\b[^\n]*Math\.random\s*\(/i,
+    severity: "warning",
+    category: "security",
+    title: "Math.random() dipakai untuk nilai sensitif",
+    detail: "Math.random() bukan CSPRNG dan dapat diprediksi. Gunakan crypto.randomUUID() atau crypto.randomBytes().",
+    suggestion: 'import { randomBytes } from "node:crypto";\nconst token = randomBytes(32).toString("hex");',
+  },
+  {
+    pattern: /target\s*=\s*["']_blank["'](?![^>]*rel\s*=\s*["'][^"']*noopener)/,
+    severity: "warning",
+    category: "security",
+    title: "target=\"_blank\" tanpa rel=\"noopener\"",
+    detail: "Tambahkan rel=\"noopener noreferrer\" untuk mencegah window.opener tabnabbing.",
+    suggestion: '<a href={url} target="_blank" rel="noopener noreferrer">',
+  },
+  {
+    pattern: /http:\/\/(?!localhost|127\.0\.0\.1|0\.0\.0\.0|::1)/,
+    severity: "info",
+    category: "security",
+    title: "Endpoint HTTP tidak terenkripsi",
+    detail: "Gunakan HTTPS agar payload dan token tidak melewati jaringan sebagai plaintext.",
+  },
+  {
     pattern: /catch\s*\([^)]*\)\s*\{\s*\}/,
     severity: "warning",
+    category: "reliability",
     title: "catch kosong",
     detail: "Error ditelan diam-diam; kegagalan produksi tidak terlihat. Minimal log/errorlah atau lempar ulang.",
     suggestion: "catch (err) {\n  console.error(err);\n  throw err;\n}",
@@ -85,47 +136,83 @@ const RULES: Rule[] = [
   {
     pattern: /\bvar\s+\w+/,
     severity: "info",
+    category: "maintainability",
     title: "Pemakaian var",
     detail: "var punya hoisting & scope fungsi yang jebakan. Gunakan const/let.",
   },
   {
     pattern: /[^=!<>]==[^=]/,
     severity: "info",
+    category: "maintainability",
     title: "Perbandingan longgar ==",
     detail: "== melakukan koersi aneh ('0' == false). Gunakan === / !==.",
   },
   {
     pattern: /console\.log\(/,
     severity: "info",
+    category: "maintainability",
     title: "console.log tertinggal",
     detail: "Pakai logger terstruktur (pino/winston) agar level & konteks bisa diatur; console.log bocor ke stdout produksi.",
   },
   {
     pattern: /JSON\.parse\(/,
     severity: "info",
+    category: "reliability",
     title: "JSON.parse tanpa try/catch terlihat",
     detail: "Input tidak selalu JSON valid. Bungkus JSON.parse dengan try/catch atau validasi dengan zod.",
   },
   {
     pattern: /readFileSync|writeFileSync/,
     severity: "warning",
+    category: "performance",
     title: "I/O sinkron filesystem",
     detail: "readFileSync memblokir event loop Node — latency semua request naik. Gunakan fs/promise.",
     suggestion: 'import { readFile } from "node:fs/promises";\nconst text = await readFile(path, "utf8");',
   },
   {
+    pattern: /SELECT\s+\*\s+FROM\b/i,
+    severity: "info",
+    category: "performance",
+    title: "SELECT * mengambil seluruh kolom",
+    detail: "Pilih kolom yang benar-benar diperlukan agar I/O database dan payload serialisasi tetap ramping.",
+  },
+  {
+    pattern: /for\s*\([^)]+\)\s*\{[^}]{0,220}\bawait\b/,
+    severity: "warning",
+    category: "performance",
+    title: "await berurutan di dalam loop",
+    detail: "Menunggu I/O satu per satu di dalam loop menyebabkan latensi N+1. Pertimbangkan Promise.all() atau batch query.",
+    suggestion: "const results = await Promise.all(items.map((item) => processItem(item)));",
+  },
+  {
     pattern: /TODO|FIXME|HACK/,
     severity: "info",
+    category: "maintainability",
     title: "Tanda tugas tertunda",
     detail: "TODO/FIXME di kode produksi mudah terlupakan — jadikan issue terlacak.",
   },
   {
     pattern: /localStorage\.setItem\([^,]*token|sessionStorage\..*token/i,
     severity: "warning",
+    category: "security",
     title: "Token disimpan di web storage",
     detail: "localStorage rentan dibaca script pihak ketiga (XSS). Untuk sesi, prefer cookie httpOnly.",
   },
 ];
+
+function computeBreakdown(findings: ReviewFinding[]): Record<FindingCategory, number> {
+  const breakdown: Record<FindingCategory, number> = {
+    security: 0,
+    performance: 0,
+    reliability: 0,
+    maintainability: 0,
+  };
+  for (const f of findings) {
+    const cat = f.category ?? "maintainability";
+    breakdown[cat] += 1;
+  }
+  return breakdown;
+}
 
 function firstMatchLine(code: string, pattern: RegExp): number | undefined {
   const match = pattern.exec(code);
@@ -139,6 +226,7 @@ export function heuristicReview(code: string, language: string): ReviewResult {
     if (rule.pattern.test(code)) {
       findings.push({
         severity: rule.severity,
+        category: rule.category,
         title: rule.title,
         detail: rule.detail,
         line: firstMatchLine(code, rule.pattern),
@@ -150,6 +238,7 @@ export function heuristicReview(code: string, language: string): ReviewResult {
   if (lines > 400) {
     findings.push({
       severity: "info",
+      category: "maintainability",
       title: "File panjang",
       detail: `${lines} baris dalam satu berkas menandakan tanggung jawab ganda. Pertimbangkan pemecahan modul.`,
     });
@@ -161,7 +250,54 @@ export function heuristicReview(code: string, language: string): ReviewResult {
     findings.length === 0
       ? "Tidak ada pola berisiko yang dikenali heuristik pada cuplikan ini."
       : `${findings.length} temuan (${findings.filter((f) => f.severity === "critical").length} kritis, ${findings.filter((f) => f.severity === "warning").length} peringatan) untuk ${language || "kode"}.`;
-  return { engine: "heuristic", summary, score, findings };
+  return {
+    engine: "heuristic",
+    summary,
+    score,
+    findings,
+    categoryBreakdown: computeBreakdown(findings),
+  };
+}
+
+/**
+ * Generates a SARIF v2.1.0 report compatible with GitHub Code Scanning.
+ */
+export function toSarifReport(result: ReviewResult, uri = "snippet") {
+  const levelMap: Record<Severity, "error" | "warning" | "note"> = {
+    critical: "error",
+    warning: "warning",
+    info: "note",
+  };
+  return {
+    $schema: "https://json.schemastore.org/sarif-2.1.0.json",
+    version: "2.1.0",
+    runs: [
+      {
+        tool: {
+          driver: {
+            name: "AktifKoding AI Code Review",
+            informationUri: "https://aktifkoding.biz.id/ai-review",
+            version: "1.1.0",
+          },
+        },
+        results: result.findings.map((f, idx) => ({
+          ruleId: `AK-${(f.category ?? "general").toUpperCase()}-${idx + 1}`,
+          level: levelMap[f.severity],
+          message: {
+            text: `${f.title}: ${f.detail}${f.suggestion ? `\nSuggested fix:\n${f.suggestion}` : ""}`,
+          },
+          locations: [
+            {
+              physicalLocation: {
+                artifactLocation: { uri },
+                region: { startLine: f.line ?? 1 },
+              },
+            },
+          ],
+        })),
+      },
+    ],
+  };
 }
 
 // ── LLM (opsional) ────────────────────────────────────────────────────────

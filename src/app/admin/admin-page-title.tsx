@@ -12,6 +12,7 @@ const LABELS: Record<string, string> = {
   tags: "Tags",
   "link-health": "Link Health",
   feedback: "Reports",
+  contact: "Contact Inbox",
   stacks: "Shared Stacks",
   orders: "Orders",
   "project-orders": "Project Orders",

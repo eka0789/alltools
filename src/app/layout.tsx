@@ -75,6 +75,10 @@ const themeScript = `
     if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
       document.documentElement.classList.add('dark');
     }
+    var l = localStorage.getItem('aktifkoding_lang');
+    if (l === 'id' || l === 'en') {
+      document.documentElement.lang = l;
+    }
   } catch (e) {}
 })();
 `;

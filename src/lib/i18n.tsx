@@ -39,6 +39,18 @@ const DICTIONARY: Record<string, { id: string; en: string }> = {
   "more.about_desc": { id: "Tentang & kebijakan data", en: "About & data policy" },
   "more.contact": { id: "Kontak & Support", en: "Contact & Support" },
   "more.contact_desc": { id: "Form kontak, email & call", en: "Contact form, email & call" },
+  "home.cta_explore": { id: "Jelajahi Direktori Tools", en: "Explore Tools Directory" },
+  "home.cta_review": { id: "Coba AI Code Review", en: "Try AI Code Review" },
+  "home.cta_order": { id: "Order Proyek Kustom", en: "Order Custom Project" },
+  "home.trust_eyebrow": { id: "Dibangun untuk Alur Kerja Nyata", en: "Built for Real Engineering Workflows" },
+  "home.trust_title": { id: "Mengapa developer memilih AktifKoding", en: "Why developers choose AktifKoding" },
+  "home.ready_title": { id: "Siap membangun lebih cepat bersama AktifKoding?", en: "Ready to build faster with AktifKoding?" },
+  "footer.directory": { id: "Direktori", en: "Directory" },
+  "footer.platform": { id: "Platform & Tools", en: "Platform & Tools" },
+  "footer.company": { id: "Perusahaan & Legal", en: "Company & Legal" },
+  "footer.contact": { id: "Kontak & Support", en: "Contact & Support" },
+  "footer.privacy": { id: "Kebijakan Privasi", en: "Privacy Policy" },
+  "footer.terms": { id: "Syarat & Ketentuan", en: "Terms of Service" },
 };
 
 function readLangSnapshot(): Lang {

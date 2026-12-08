@@ -69,6 +69,9 @@ Core pillars:
 - [Cron Expression Builder](${siteUrl}/generators/cron): 5-field cron validator with plain-language explanations and upcoming execution previews.
 - [Quick DevTools Suite](${siteUrl}/generators/devtools): Client-side JWT decoder, .env validator, SQL formatter, Base64/URL encoder, and UUID v4 generator.
 - [Package & Repo Audit](${siteUrl}/generators/repo-audit): Inspect package.json and public GitHub repositories for outdated dependencies and missing CI/Docker setup.
+- [cURL Converter](${siteUrl}/generators/curl-converter): Convert cURL commands to fetch(), Axios, or HTTPie locally in the browser.
+- [OpenGraph & Meta Previewer](${siteUrl}/generators/og-preview): Preview SERP snippets and generate Next.js Metadata or HTML meta tags.
+- [Webhook HMAC-SHA256 Debugger](${siteUrl}/generators/webhook-hmac): Compute and verify DOKU Checkout v1 and raw HMAC-SHA256 webhook signatures in the browser.
 
 ## 3. Project Templates (${siteUrl}/templates)
 

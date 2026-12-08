@@ -113,7 +113,10 @@ export default function DevelopersPage() {
             <code className="font-mono">get_tool</code>,{" "}
             <code className="font-mono">compare_tools</code>,{" "}
             <code className="font-mono">list_categories</code>,{" "}
-            <code className="font-mono">lookup_term</code>.
+            <code className="font-mono">lookup_term</code>,{" "}
+            <code className="font-mono">get_snippet</code>,{" "}
+            <code className="font-mono">recommend_stack</code>,{" "}
+            <code className="font-mono">generate_boilerplate</code>.
           </p>
         </div>
       </section>
@@ -139,6 +142,9 @@ export default function DevelopersPage() {
               ``,
               `# Review git diff lokal dengan API Key Anda`,
               `AKTIFKODING_URL=${origin} AKTIFKODING_API_KEY=ak_live_... npx aktifkoding review --diff`,
+              ``,
+              `# Ekspor laporan SARIF v2.1.0 untuk GitHub Code Scanning`,
+              `AKTIFKODING_URL=${origin} npx aktifkoding review src/app/page.tsx --sarif > review.sarif`,
             ].join("\n")}</code>
           </pre>
         </div>

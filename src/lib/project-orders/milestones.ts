@@ -229,7 +229,7 @@ export async function deleteMilestone(
     .where(and(eq(projectMilestones.id, milestoneId), eq(projectMilestones.orderId, orderId)))
     .returning({ id: projectMilestones.id });
   if (deleted.length > 0) {
-    await logAudit("project_order.milestone.delete", `project_order:${orderId}`, milestoneId);
+    await logAudit("project_order.milestone.delete", `project_order:${orderId}`, `${milestoneId} (${admin.name})`);
     emitOrderEvent(orderId, {
       type: "order_updated",
       orderId,

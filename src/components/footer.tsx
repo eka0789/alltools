@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { getCatalog } from "@/lib/data";
 import { SITE_BRAND, SITE_CONTACT } from "@/lib/site";
+import { LocalizedText } from "@/components/localized-text";
 
 export function Footer() {
   const { categories, total } = getCatalog();
@@ -43,7 +44,7 @@ export function Footer() {
           </div>
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Directory
+              <LocalizedText id="Direktori" en="Directory" />
             </h3>
             <ul className="mt-3 space-y-2 text-sm">
               <li><Link href="/tools" className="text-muted-foreground hover:text-foreground">All Developer Tools</Link></li>
@@ -62,7 +63,7 @@ export function Footer() {
           </div>
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Platform &amp; Tools
+              <LocalizedText id="Platform & Tools" en="Platform & Tools" />
             </h3>
             <ul className="mt-3 space-y-2 text-sm">
               <li><Link href="/templates" className="text-muted-foreground hover:text-foreground">Project Templates</Link></li>
@@ -76,13 +77,14 @@ export function Footer() {
               <li><Link href="/guides" className="text-muted-foreground hover:text-foreground">Technical Guides</Link></li>
               <li><Link href="/developers" className="text-muted-foreground hover:text-foreground">Documentation (API &amp; MCP)</Link></li>
               <li><Link href="/stacks" className="text-muted-foreground hover:text-foreground">Stack Explorer</Link></li>
+              <li><Link href="/showcase" className="text-muted-foreground hover:text-foreground">Developer Showcase</Link></li>
               <li><Link href="/collections" className="text-muted-foreground hover:text-foreground">Collections</Link></li>
               <li><Link href="/glossary" className="text-muted-foreground hover:text-foreground">Developer Glossary</Link></li>
             </ul>
           </div>
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Company &amp; Legal
+              <LocalizedText id="Perusahaan & Legal" en="Company & Legal" />
             </h3>
             <ul className="mt-3 space-y-2 text-sm">
               <li><Link href="/about" className="text-muted-foreground hover:text-foreground">About AktifKoding</Link></li>

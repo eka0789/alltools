@@ -18,6 +18,7 @@ import {
   Library,
   ListChecks,
   Mail,
+  MessageSquare,
   Receipt,
   Route,
   ScrollText,
@@ -80,6 +81,7 @@ const SECTIONS: { title: string; items: Item[] }[] = [
     items: [
       { href: "/admin/link-health", label: "Link Health", icon: HeartPulse, cap: "catalog" },
       { href: "/admin/feedback", label: "Reports", icon: Flag, cap: "moderate" },
+      { href: "/admin/contact", label: "Contact Inbox", icon: MessageSquare, cap: "moderate" },
       { href: "/admin/stacks", label: "Shared Stacks", icon: Layers, cap: "moderate" },
     ],
   },

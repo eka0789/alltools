@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BoilerplateGenerator } from "./generator";
+import { GeneratorNextStep } from "@/components/generator-next-step";
 
 export const metadata: Metadata = {
   title: "Boilerplate Generator",
@@ -21,6 +22,7 @@ export default function BoilerplatePage() {
       <div className="mt-8">
         <BoilerplateGenerator />
       </div>
+      <GeneratorNextStep />
     </div>
   );
 }

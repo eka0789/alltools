@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCatalog, getToolBySlug } from "@/lib/data";
 import { searchTools } from "@/lib/search";
 import { GLOSSARY } from "@/data/glossary";
+import { CODE_SNIPPETS } from "@/data/snippets";
+import { matchStack, STACKS } from "@/lib/stacks";
+import { generateBoilerplate, slugifyProjectName } from "@/lib/generators/boilerplate";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -98,6 +101,45 @@ const TOOL_DEFS = [
       type: "object",
       properties: { term: { type: "string", description: "Term to define, e.g. 'ORM'" } },
       required: ["term"],
+    },
+  },
+  {
+    name: "get_snippet",
+    description:
+      "Search verified production code snippets and IDE AI rules (.cursorrules, AGENTS.md, DOKU webhook, Drizzle pagination, SSE) from AktifKoding.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Keyword or category, e.g. 'doku', 'cursorrules', 'drizzle'" },
+      },
+      required: ["query"],
+    },
+  },
+  {
+    name: "recommend_stack",
+    description:
+      "Get a curated developer toolbox grouped by workflow stage for a preset stack (e.g. 'nextjs', 'laravel', 'flutter', 'go', 'python', 'devops').",
+    inputSchema: {
+      type: "object",
+      properties: {
+        stack: { type: "string", description: "Stack slug, e.g. 'nextjs', 'laravel', 'python', 'devops'" },
+      },
+      required: ["stack"],
+    },
+  },
+  {
+    name: "generate_boilerplate",
+    description:
+      "Generate a clean starter project file tree and key config files for Next.js, Vite, Express, Hono, or FastAPI.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projectName: { type: "string", description: "Project name (default: my-app)" },
+        stack: { type: "string", enum: ["next", "vite", "express", "hono", "fastapi"] },
+        database: { type: "string", enum: ["none", "postgres", "sqlite", "mysql"] },
+        auth: { type: "string", enum: ["none", "session", "jwt"] },
+      },
+      required: ["stack"],
     },
   },
 ];
@@ -203,6 +245,90 @@ function callTool(name: string, args: Record<string, unknown>) {
       term.relatedTerms?.length ? `\nRelated terms: ${term.relatedTerms.join(", ")}` : "",
     ].filter(Boolean);
     return textContent(parts.join("\n"));
+  }
+
+  if (name === "get_snippet") {
+    const q = String(args.query ?? "").trim().toLowerCase();
+    if (!q) return textContent("Error: query is required.");
+    const matches = CODE_SNIPPETS.filter(
+      (s) =>
+        s.title.toLowerCase().includes(q) ||
+        s.category.toLowerCase().includes(q) ||
+        s.filename.toLowerCase().includes(q) ||
+        s.description.toLowerCase().includes(q) ||
+        s.tags.some((t) => t.toLowerCase().includes(q)),
+    ).slice(0, 3);
+    if (matches.length === 0) {
+      return textContent(
+        `No snippets matched "${args.query}". Available categories: Payments, Database, Realtime, Security, AI Rules, DevOps.`,
+      );
+    }
+    const formatted = matches
+      .map(
+        (s) =>
+          `## ${s.title} (\`${s.filename}\`)\n${s.description}\n\n\`\`\`${s.language}\n${s.code}\n\`\`\``,
+      )
+      .join("\n\n");
+    return textContent(formatted);
+  }
+
+  if (name === "recommend_stack") {
+    const slug = String(args.stack ?? "").trim().toLowerCase();
+    const preset = STACKS.find((s) => s.slug === slug);
+    if (!preset) {
+      const available = STACKS.map((s) => s.slug).join(", ");
+      return textContent(`Unknown stack "${slug}". Available stacks: ${available}`);
+    }
+    const pool = catalog.tools
+      .filter((t) => t.status !== "deprecated")
+      .map((t) => ({
+        slug: t.slug,
+        name: t.name,
+        description: t.description,
+        categorySlug: t.categorySlug,
+        tags: t.tags,
+        languages: t.languages,
+        frameworks: t.frameworks,
+        featured: t.featured,
+      }));
+    const sections = matchStack(preset.tokens, pool, 6);
+    const body = sections
+      .map(
+        (sec) =>
+          `### ${sec.label}\n${sec.tools.map((t) => `- **${t.name}** (/tools/${t.slug}): ${t.description}`).join("\n")}`,
+      )
+      .join("\n\n");
+    return textContent(`# ${preset.name} Stack Toolbox\n${preset.description}\n\n${body}`);
+  }
+
+  if (name === "generate_boilerplate") {
+    const stackRaw = String(args.stack ?? "next");
+    const stack = (["next", "vite", "express", "hono", "fastapi"].includes(stackRaw)
+      ? stackRaw
+      : "next") as "next" | "vite" | "express" | "hono" | "fastapi";
+    const dbRaw = String(args.database ?? "postgres");
+    const database = (["none", "postgres", "sqlite", "mysql"].includes(dbRaw)
+      ? dbRaw
+      : "postgres") as "none" | "postgres" | "sqlite" | "mysql";
+    const authRaw = String(args.auth ?? "session");
+    const auth = (["none", "session", "jwt"].includes(authRaw) ? authRaw : "session") as
+      | "none"
+      | "session"
+      | "jwt";
+    const projectName = slugifyProjectName(String(args.projectName ?? "my-app"));
+    const files = generateBoilerplate({
+      projectName,
+      stack,
+      database,
+      auth,
+      docker: true,
+      tests: true,
+    });
+    const fileList = Object.keys(files).sort();
+    const pkgKey = files["package.json"] ? "package.json" : files["pyproject.toml"] ? "pyproject.toml" : fileList[0];
+    return textContent(
+      `Generated **${projectName}** (${stack} + ${database} + ${auth}) — ${fileList.length} files:\n${fileList.map((f) => `- ${f}`).join("\n")}\n\n### ${pkgKey}\n\`\`\`\n${files[pkgKey]}\n\`\`\`\n\nDownload full ZIP at /generators/boilerplate.`,
+    );
   }
 
   return textContent(`Unknown tool: ${name}`);

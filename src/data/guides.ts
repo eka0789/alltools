@@ -140,6 +140,75 @@ const stringToSign = [
       },
     ],
   },
+  {
+    slug: "security-headers-csp-nextjs-cloudflare",
+    title: "Mengamankan Next.js di Balik Cloudflare: CSP, HSTS, dan Canonical Redirect Tanpa Loop",
+    category: "DevOps",
+    readingMinutes: 6,
+    publishedAt: "2026-12-07",
+    summary:
+      "Panduan menerapkan Content-Security-Policy, HSTS, X-Frame-Options, dan redirect www/HTTP tanpa bentrok dengan ISR atau Cloudflare Flexible SSL.",
+    relatedToolSlugs: ["next-js", "cloudflare", "security-headers"],
+    relatedTemplateSlugs: ["next-saas-starter"],
+    sections: [
+      {
+        heading: "1. Memilih CSP Statis vs Nonce di App Router",
+        paragraphs: [
+          "Nonce CSP di Next.js memaksa seluruh halaman dirender secara dinamis per request dan menonaktifkan ISR. Untuk platform konten atau direktori yang mengandalkan cache CDN, CSP statis di next.config.ts menjaga performa TTFB tetap cepat.",
+        ],
+      },
+      {
+        heading: "2. Mencegah Redirect Loop di Balik Reverse Proxy",
+        paragraphs: [
+          "Selalu periksa header x-forwarded-host dan x-forwarded-proto secara eksplisit sebelum melakukan redirect 301, dan kecualikan localhost/127.0.0.1 serta endpoint health check.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "drizzle-turso-sqlite-production-patterns",
+    title: "Pola Produksi Drizzle ORM + SQLite / Turso untuk Aplikasi Web Cepat",
+    category: "Architecture",
+    readingMinutes: 5,
+    publishedAt: "2026-12-05",
+    summary:
+      "Cara merancang schema idempoten, rate limiter persisten, snapshot JSON fallback, dan zero-downtime migration di SQLite/Turso.",
+    relatedToolSlugs: ["drizzle-orm", "turso", "sqlite"],
+    relatedTemplateSlugs: ["next-saas-starter", "express-clean-api"],
+    sections: [
+      {
+        heading: "1. Menggabungkan Read-Mostly Snapshot & Database Live",
+        paragraphs: [
+          "Untuk katalog yang jarang berubah, membundel snapshot JSON saat build dengan TTL refresh di memori membuat cold-start instan dan tahan terhadap gangguan jaringan sementara.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "technical-seo-ai-search-llms-txt",
+    title: "Technical SEO & AI Search Optimization (llms.txt + JSON-LD) untuk Platform Developer",
+    category: "Engineering",
+    readingMinutes: 5,
+    publishedAt: "2026-12-06",
+    summary:
+      "Langkah praktis menyatukan canonical URL, Schema.org (Organization, WebSite, ItemList, SoftwareApplication, Service), dan llms.txt yang akurat.",
+    relatedToolSlugs: ["next-js", "zod"],
+    relatedTemplateSlugs: ["next-saas-starter"],
+    sections: [
+      {
+        heading: "1. Satu Sumber Canonical URL",
+        paragraphs: [
+          "Pastikan tag canonical, og:url, sitemap.xml, robots.txt, dan JSON-LD membaca satu helper origin yang sama sehingga tidak ada inkonsistensi antara www dan apex domain.",
+        ],
+      },
+      {
+        heading: "2. Menyediakan llms.txt & llms-full.txt",
+        paragraphs: [
+          "File llms.txt menyajikan ringkasan terstruktur tentang fitur, kategori, API, dan halaman publik resmi dalam format Markdown yang mudah dipahami asisten AI tanpa mengklaim jaminan peringkat.",
+        ],
+      },
+    ],
+  },
 ];
 
 export function getGuideBySlug(slug: string): TechnicalGuide | undefined {

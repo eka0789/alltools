@@ -7,6 +7,7 @@ import { approvals, feedback, submissions } from "@/db/schema";
 import { getAdminIdentity, roleCan } from "@/lib/admin";
 import { countPendingAdminProjectOrders } from "@/lib/project-orders/service";
 import { unreadNotificationCount } from "@/lib/notifications";
+import { countOpenContactMessages } from "@/lib/contact";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AdminNav } from "./admin-nav";
 import { AdminMobileNav } from "./admin-mobile-nav";
@@ -34,7 +35,7 @@ export default async function AdminLayout({
   const counts: Record<string, number> = { "/admin/notifications": unread };
   if (DB_ACTIVE) {
     try {
-      const [pendingSubs, openFeedback, pendingApprovals] = await Promise.all([
+      const [pendingSubs, openFeedback, pendingApprovals, openContacts] = await Promise.all([
         db
           .select({ n: sql<number>`count(*)` })
           .from(submissions)
@@ -47,10 +48,12 @@ export default async function AdminLayout({
           .select({ n: sql<number>`count(*)` })
           .from(approvals)
           .where(eq(approvals.status, "pending")),
+        countOpenContactMessages(),
       ]);
       counts["/admin/submissions"] = Number(pendingSubs[0]?.n ?? 0);
       counts["/admin/feedback"] = Number(openFeedback[0]?.n ?? 0);
       counts["/admin/approvals"] = Number(pendingApprovals[0]?.n ?? 0);
+      counts["/admin/contact"] = openContacts;
       if (roleCan(identity.role, "projects")) {
         counts["/admin/project-orders"] = await countPendingAdminProjectOrders(identity);
       }

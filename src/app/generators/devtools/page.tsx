@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { DevtoolsClient } from "./client";
+import { GeneratorNextStep } from "@/components/generator-next-step";
 
 export const metadata: Metadata = {
   title: "JWT Decoder, .env Validator, SQL Formatter & Quick Utils",
@@ -30,6 +31,7 @@ export default function DevtoolsUtilsPage() {
       <div className="mt-6">
         <DevtoolsClient />
       </div>
+      <GeneratorNextStep />
     </div>
   );
 }

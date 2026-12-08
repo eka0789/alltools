@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { dbClient, DB_ACTIVE } from "@/db/client";
+import { DB_ACTIVE } from "@/db/client";
 import { clientIp, rateLimitPersistent } from "@/lib/rate-limit";
 import { notifyAdmin } from "@/lib/notifications";
 import { emailConfigured, escapeHtml, sendEmail } from "@/lib/email";
+import { insertContactMessage } from "@/lib/contact";
 import { SITE_CONTACT } from "@/lib/site";
 
 export const runtime = "nodejs";
@@ -28,22 +29,6 @@ const ContactSchema = z.object({
     .max(3000, "Pesan maksimal 3000 karakter."),
   website: z.string().optional(), // honeypot
 });
-
-let contactTableEnsured = false;
-async function ensureContactTable(): Promise<void> {
-  if (contactTableEnsured || !DB_ACTIVE) return;
-  await dbClient.execute(`
-    CREATE TABLE IF NOT EXISTS contact_messages (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      email TEXT NOT NULL,
-      topic TEXT NOT NULL,
-      message TEXT NOT NULL,
-      created_at INTEGER NOT NULL
-    )
-  `);
-  contactTableEnsured = true;
-}
 
 const TOPIC_LABELS: Record<z.infer<typeof ContactSchema>["topic"], string> = {
   general: "Pertanyaan Umum",
@@ -108,11 +93,7 @@ export async function POST(req: NextRequest) {
 
   if (DB_ACTIVE) {
     try {
-      await ensureContactTable();
-      await dbClient.execute({
-        sql: "INSERT INTO contact_messages (name, email, topic, message, created_at) VALUES (?, ?, ?, ?, ?)",
-        args: [name, email, topic, message, Date.now()],
-      });
+      await insertContactMessage({ name, email, topic, message });
       stored = true;
     } catch (err) {
       console.error("[contact] failed to persist contact message:", err);
@@ -124,7 +105,7 @@ export async function POST(req: NextRequest) {
     severity: "info",
     title: `Pesan kontak (${TOPIC_LABELS[topic]}): ${name}`,
     body: `${email} — ${message.slice(0, 220)}`,
-    link: "/admin/notifications",
+    link: "/admin/contact",
   });
 
   let emailed = false;

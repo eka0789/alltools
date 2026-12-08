@@ -1,5 +1,5 @@
-import { and, desc, eq } from "drizzle-orm";
-import { db } from "@/db/client";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
+import { db, DB_ACTIVE } from "@/db/client";
 import { ensureGrowthSchema } from "@/db/ensure-growth-schema";
 import { ensureProjectOrderSchema } from "@/db/ensure-project-order-schema";
 import { toolReviews, userProfiles } from "@/db/schema";
@@ -187,4 +187,51 @@ export async function getPublicDeveloperProfile(
       updatedAt: r.updatedAt,
     })),
   };
+}
+
+export interface PublicProfileSummary {
+  username: string;
+  fullName: string;
+  headline: string;
+  companyName: string;
+  toolNames: string[];
+}
+
+export async function listPublicDeveloperProfiles(
+  limit = 24,
+): Promise<PublicProfileSummary[]> {
+  if (!DB_ACTIVE) return [];
+  try {
+    await ensureProjectOrderSchema();
+    const rows = await db
+      .select()
+      .from(userProfiles)
+      .where(and(eq(userProfiles.publicProfileEnabled, true), isNotNull(userProfiles.username)))
+      .orderBy(desc(userProfiles.updatedAt))
+      .limit(limit);
+
+    const catalog = getCatalog();
+    return rows
+      .filter((r) => Boolean(r.username))
+      .map((r) => {
+        let slugs: string[] = [];
+        try {
+          const parsed = JSON.parse(r.featuredStackSlugs) as unknown;
+          if (Array.isArray(parsed)) slugs = parsed.filter((s): s is string => typeof s === "string");
+        } catch {
+          slugs = [];
+        }
+        return {
+          username: String(r.username),
+          fullName: r.fullName || String(r.username),
+          headline: r.headline || "Developer on AktifKoding",
+          companyName: r.companyName || "",
+          toolNames: slugs
+            .map((s) => catalog.bySlug.get(s)?.name ?? s)
+            .slice(0, 5),
+        };
+      });
+  } catch {
+    return [];
+  }
 }

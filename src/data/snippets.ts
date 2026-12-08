@@ -268,4 +268,89 @@ USER nextjs
 EXPOSE 3000
 CMD ["npm", "run", "start"]`,
   },
+  {
+    id: "claude-md-guidelines",
+    title: "CLAUDE.md — Aturan Ringkas untuk Claude Code & AI Workflows",
+    category: "AI Rules",
+    language: "markdown",
+    filename: "CLAUDE.md",
+    description:
+      "Template instruksi proyek untuk Claude Code agar konsisten menjalankan validasi, menjaga komentar, dan memverifikasi build sebelum selesai.",
+    tags: ["claude", "ai-rules", "workflow"],
+    relatedToolSlugs: ["claude-code", "typescript"],
+    code: `# Project Instructions
+
+- Inspect existing helpers and database schema before adding new tables or utilities.
+- Validate all HTTP inputs with \`zod\` and enforce rate limits on public mutation endpoints.
+- Keep SEO metadata, canonical URLs, and JSON-LD anchored to a single \`getSiteUrl()\` helper.
+- Run \`npx tsc --noEmit\`, \`npm run lint\`, and \`npm test\` after final edits.`,
+  },
+  {
+    id: "nextjs-security-headers-config",
+    title: "Next.js Security Headers & Cache-Control Config",
+    category: "Security",
+    language: "typescript",
+    filename: "next.config.ts",
+    description:
+      "Baseline header keamanan produksi (CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy) sekaligus menonaktifkan x-powered-by.",
+    tags: ["nextjs", "security", "csp", "headers"],
+    relatedToolSlugs: ["next-js", "security-headers", "csp-evaluator"],
+    code: `import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+        ],
+      },
+    ];
+  },
+};
+
+export default nextConfig;`,
+  },
+  {
+    id: "sqlite-persistent-rate-limit",
+    title: "Fixed-Window Persistent Rate Limiter (Drizzle + SQLite/Turso)",
+    category: "Security",
+    language: "typescript",
+    filename: "rate-limit.ts",
+    description:
+      "Rate limiter persisten lintas restart server dan serverless instance menggunakan Drizzle ORM dengan fallback in-memory.",
+    tags: ["rate-limit", "security", "drizzle", "sqlite"],
+    relatedToolSlugs: ["drizzle-orm", "turso"],
+    code: `import { and, eq, sql } from "drizzle-orm";
+import { db } from "@/db/client";
+import { rateLimits } from "@/db/schema";
+
+export async function hitRateLimit(key: string, limit: number, windowMs: number) {
+  const now = Date.now();
+  const existing = await db.select().from(rateLimits).where(eq(rateLimits.key, key)).limit(1);
+  const row = existing[0];
+  if (!row || row.resetAt <= now) {
+    await db
+      .insert(rateLimits)
+      .values({ key, count: 1, resetAt: now + windowMs })
+      .onConflictDoUpdate({ target: rateLimits.key, set: { count: 1, resetAt: now + windowMs } });
+    return { ok: true, retryAfter: 0 };
+  }
+  const [updated] = await db
+    .update(rateLimits)
+    .set({ count: sql\`\${rateLimits.count} + 1\` })
+    .where(and(eq(rateLimits.key, key), eq(rateLimits.resetAt, row.resetAt)))
+    .returning({ count: rateLimits.count, resetAt: rateLimits.resetAt });
+  const count = updated?.count ?? row.count + 1;
+  return count > limit
+    ? { ok: false, retryAfter: Math.max(1, Math.ceil((row.resetAt - now) / 1000)) }
+    : { ok: true, retryAfter: 0 };
+}`,
+  },
 ];

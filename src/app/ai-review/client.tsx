@@ -20,6 +20,7 @@ import {
 
 interface Finding {
   severity: "critical" | "warning" | "info";
+  category?: "security" | "performance" | "reliability" | "maintainability";
   title: string;
   detail: string;
   line?: number;
@@ -31,6 +32,7 @@ interface Result {
   summary: string;
   score: number;
   findings: Finding[];
+  categoryBreakdown?: Record<string, number>;
 }
 
 interface HistoryEntry {
@@ -343,6 +345,49 @@ export function AiReviewClient() {
     URL.revokeObjectURL(url);
   }
 
+  function exportSarif() {
+    if (!result) return;
+    const levelMap: Record<Finding["severity"], "error" | "warning" | "note"> = {
+      critical: "error",
+      warning: "warning",
+      info: "note",
+    };
+    const sarif = {
+      $schema: "https://json.schemastore.org/sarif-2.1.0.json",
+      version: "2.1.0",
+      runs: [
+        {
+          tool: {
+            driver: {
+              name: "AktifKoding AI Code Review",
+              informationUri: "https://aktifkoding.biz.id/ai-review",
+            },
+          },
+          results: result.findings.map((f, idx) => ({
+            ruleId: `AK-${(f.category ?? "general").toUpperCase()}-${idx + 1}`,
+            level: levelMap[f.severity],
+            message: { text: `${f.title}: ${f.detail}` },
+            locations: [
+              {
+                physicalLocation: {
+                  artifactLocation: { uri: `code.${language || "txt"}` },
+                  region: { startLine: f.line ?? 1 },
+                },
+              },
+            ],
+          })),
+        },
+      ],
+    };
+    const blob = new Blob([JSON.stringify(sarif, null, 2)], { type: "application/sarif+json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `aktifkoding-review-${language}.sarif.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function copyPrComment() {
     if (!result) return;
     try {
@@ -572,6 +617,14 @@ export function AiReviewClient() {
                     <Download className="h-3.5 w-3.5" />
                     Export .md
                   </button>
+                  <button
+                    type="button"
+                    onClick={exportSarif}
+                    className="btn-secondary !px-2.5 !py-1 text-xs"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    SARIF
+                  </button>
                   <span
                     className={`rounded-full px-3 py-1 text-sm font-bold ${
                       result.score >= 80
@@ -586,6 +639,17 @@ export function AiReviewClient() {
                 </div>
               </div>
               <p className="mt-2.5 text-sm">{result.summary}</p>
+              {result.categoryBreakdown && result.findings.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5 text-[10px]">
+                  {Object.entries(result.categoryBreakdown)
+                    .filter(([, count]) => count > 0)
+                    .map(([cat, count]) => (
+                      <span key={cat} className="tag-badge capitalize">
+                        {cat}: {count}
+                      </span>
+                    ))}
+                </div>
+              )}
               <ul className="mt-4 space-y-3">
                 {result.findings.map((f, i) => (
                   <li key={i} className={`rounded-lg border p-3.5 ${SEVERITY_STYLE[f.severity]}`}>
@@ -593,11 +657,18 @@ export function AiReviewClient() {
                       <p className="text-sm font-semibold">
                         {f.severity === "critical" ? "🔴" : f.severity === "warning" ? "🟡" : "🔵"} {f.title}
                       </p>
-                      {f.line && (
-                        <span className="shrink-0 rounded bg-background/70 px-1.5 py-0.5 font-mono text-[10px]">
-                          Baris {f.line}
-                        </span>
-                      )}
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {f.category && (
+                          <span className="rounded bg-background/70 px-1.5 py-0.5 text-[10px] font-medium capitalize">
+                            {f.category}
+                          </span>
+                        )}
+                        {f.line && (
+                          <span className="rounded bg-background/70 px-1.5 py-0.5 font-mono text-[10px]">
+                            Baris {f.line}
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <p className="mt-1 text-xs leading-relaxed opacity-90">{f.detail}</p>
                     {f.suggestion && (

@@ -4,14 +4,18 @@ import {
   Braces,
   Clock,
   Database,
+  Eye,
   FileCode2,
   FileCog,
   FolderGit2,
   KeyRound,
   Regex,
   Rocket,
+  ShieldCheck,
+  Terminal,
   Wrench,
 } from "lucide-react";
+import { GeneratorNextStep } from "@/components/generator-next-step";
 
 export const metadata: Metadata = {
   title: "Generators & Developer Micro-Tools",
@@ -78,6 +82,24 @@ const MICRO_TOOLS = [
     title: "Audit package.json & Repo",
     desc: "Deteksi library usang, dependensi ganda, serta kelengkapan CI/Docker beserta rekomendasi tools pengganti.",
   },
+  {
+    href: "/generators/curl-converter",
+    icon: Terminal,
+    title: "cURL → Fetch / Axios / HTTPie",
+    desc: "Ubah perintah cURL dengan header dan body JSON menjadi snippet fetch(), Axios, atau HTTPie secara lokal.",
+  },
+  {
+    href: "/generators/og-preview",
+    icon: Eye,
+    title: "OpenGraph & Meta Previewer",
+    desc: "Uji panjang title, deskripsi SEO, canonical URL, dan hasilkan Next.js Metadata atau tag HTML meta.",
+  },
+  {
+    href: "/generators/webhook-hmac",
+    icon: ShieldCheck,
+    title: "Webhook HMAC-SHA256 Debugger",
+    desc: "Hitung dan verifikasi signature HMAC-SHA256 DOKU Checkout v1 & webhook REST 100% di browser.",
+  },
 ];
 
 export default function GeneratorsPage() {
@@ -126,6 +148,7 @@ export default function GeneratorsPage() {
           ))}
         </div>
       </section>
+      <GeneratorNextStep />
     </div>
   );
 }

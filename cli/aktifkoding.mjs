@@ -13,6 +13,7 @@ Penggunaan:
   aktifkoding info <slug>             Lihat detail & install command tool
   aktifkoding review <file>           Review file kode memakai AI Code Review
   aktifkoding review --diff           Review git diff lokal yang sedang aktif
+  aktifkoding review <file|--diff> --sarif  Output format SARIF v2.1.0 (untuk GitHub Code Scanning)
   aktifkoding help                    Tampilkan panduan ini
 
 Env opsional:
@@ -32,7 +33,7 @@ async function cmdSearch(query) {
     process.exit(1);
   }
   const data = await res.json();
-  const items = data.tools || data.results || [];
+  const items = data.data || data.tools || data.results || [];
   if (items.length === 0) {
     console.log("Tidak ada tool yang cocok.");
     return;
@@ -54,18 +55,52 @@ async function cmdInfo(slug) {
     process.exit(1);
   }
   const data = await res.json();
-  const t = data.tool || data;
+  const t = data.data || data.tool || data;
   console.log(`${t.name} (${t.slug})`);
   console.log(`URL: ${t.url}`);
   if (t.installCommand) console.log(`Install: $ ${t.installCommand}`);
   if (t.description) console.log(`\n${t.description}`);
 }
 
+function toSarif(data, uri) {
+  const levelMap = { critical: "error", warning: "warning", info: "note" };
+  return {
+    $schema: "https://json.schemastore.org/sarif-2.1.0.json",
+    version: "2.1.0",
+    runs: [
+      {
+        tool: {
+          driver: {
+            name: "AktifKoding AI Code Review",
+            informationUri: `${BASE_URL}/ai-review`,
+          },
+        },
+        results: (data.findings || []).map((f, idx) => ({
+          ruleId: `AK-${String(f.category || "GENERAL").toUpperCase()}-${idx + 1}`,
+          level: levelMap[f.severity] || "note",
+          message: { text: `${f.title}: ${f.detail}` },
+          locations: [
+            {
+              physicalLocation: {
+                artifactLocation: { uri },
+                region: { startLine: f.line || 1 },
+              },
+            },
+          ],
+        })),
+      },
+    ],
+  };
+}
+
 async function cmdReview(args) {
   const isDiff = args.includes("--diff");
+  const isSarif = args.includes("--sarif");
+  const positional = args.filter((a) => !a.startsWith("--"));
   let code = "";
   let mode = "code";
   let language = "typescript";
+  let artifactUri = "git-diff";
 
   if (isDiff) {
     mode = "diff";
@@ -74,15 +109,20 @@ async function cmdReview(args) {
       code = execSync("git diff --staged", { encoding: "utf8" });
     }
     if (!code.trim()) {
-      console.log("Tidak ada perubahan git diff untuk direview.");
+      if (isSarif) {
+        console.log(JSON.stringify(toSarif({ findings: [] }, artifactUri), null, 2));
+      } else {
+        console.log("Tidak ada perubahan git diff untuk direview.");
+      }
       return;
     }
   } else {
-    const file = args[0];
+    const file = positional[0];
     if (!file) {
       console.error("Sertakan nama file atau --diff: aktifkoding review <file|--diff>");
       process.exit(1);
     }
+    artifactUri = file;
     code = readFileSync(file, "utf8");
     const ext = file.split(".").pop()?.toLowerCase() || "";
     const map = { ts: "typescript", tsx: "typescript", js: "javascript", py: "python", go: "go", php: "php" };
@@ -102,6 +142,11 @@ async function cmdReview(args) {
   if (!res.ok) {
     console.error(`Review gagal (${res.status}): ${data.error || "unknown"}`);
     process.exit(1);
+  }
+
+  if (isSarif) {
+    console.log(JSON.stringify(toSarif(data, artifactUri), null, 2));
+    return;
   }
 
   console.log(`\n[AktifKoding AI Review] Skor: ${data.score}/100 (${data.engine})`);
