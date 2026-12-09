@@ -177,6 +177,19 @@ const ADMIN_DDL = [
 
 let ready: Promise<void> | null = null;
 
+// Bump when ADMIN_DDL / ALTER statements change so deployed databases re-run
+// the self-healing pass exactly once per schema version. Stored in
+// `PRAGMA user_version`, a single cheap round-trip — previously every cold
+// start executed ~50 DDL statements against Turso (~600 ms each), blocking the
+// event loop for ~30 s so health checks and first page loads timed out.
+const ADMIN_SCHEMA_VERSION = 2;
+
+async function schemaVersion(): Promise<number> {
+  const result = await dbClient.execute("PRAGMA user_version");
+  const row = result.rows[0] as Record<string, unknown> | undefined;
+  return Number(row?.user_version ?? 0) || 0;
+}
+
 async function columnNames(table: string): Promise<Set<string>> {
   const result = await dbClient.execute(`PRAGMA table_info('${table}')`);
   return new Set(
@@ -187,6 +200,8 @@ async function columnNames(table: string): Promise<Set<string>> {
 export async function ensureAdminSchema(): Promise<void> {
   if (!ready) {
     ready = (async () => {
+      if ((await schemaVersion()) >= ADMIN_SCHEMA_VERSION) return;
+
       for (const statement of ADMIN_DDL) {
         await dbClient.execute(statement);
       }
@@ -274,6 +289,8 @@ export async function ensureAdminSchema(): Promise<void> {
           await dbClient.execute("ALTER TABLE `admin_audit` ADD `after_json` text");
         }
       }
+
+      await dbClient.execute(`PRAGMA user_version = ${ADMIN_SCHEMA_VERSION}`);
     })().catch((err) => {
       ready = null;
       throw err;

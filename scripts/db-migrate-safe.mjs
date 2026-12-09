@@ -565,6 +565,14 @@ for (const statement of ddl) {
   console.log("✓", statement.split("\n")[0].trim());
 }
 
+// Mark the admin/self-healing schema as applied so containers skip the ~50
+// idempotent DDL statements on cold start (they blocked the event loop for
+// ~30 s against Turso). Keep in sync with ADMIN_SCHEMA_VERSION in
+// src/db/ensure-admin-schema.ts.
+const ADMIN_SCHEMA_VERSION = 2;
+await client.execute(`PRAGMA user_version = ${ADMIN_SCHEMA_VERSION}`);
+console.log(`✓ PRAGMA user_version = ${ADMIN_SCHEMA_VERSION}`);
+
 if (orderColumns.size > 0) {
   const finalColumns = await columnsOf("orders");
   const ordersCount = await client.execute("SELECT COUNT(*) AS c FROM orders");
