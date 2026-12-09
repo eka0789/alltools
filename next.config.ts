@@ -87,6 +87,10 @@ function buildCsp(): string {
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
+  // Keep the libSQL/Turso driver out of the server bundle. When bundled, its
+  // Hrana transport uses Next's patched global fetch, which stalled ~30 s per
+  // query on the self-hosted runtime (every page blocked → health check fail).
+  serverExternalPackages: ["@libsql/client", "@libsql/hrana-client", "libsql"],
   images: {
     formats: ["image/avif", "image/webp"],
   },
