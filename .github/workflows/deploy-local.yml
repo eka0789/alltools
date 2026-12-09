@@ -18,7 +18,7 @@ jobs:
   deploy:
     name: Deploy via LocalDeploy API
     runs-on: [self-hosted, windows]
-    timeout-minutes: 50
+    timeout-minutes: 70
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (
@@ -32,6 +32,11 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           sparse-checkout: scripts
+
+      - name: Ensure Kiri buildkit builder is running
+        shell: cmd
+        continue-on-error: true
+        run: '"%LOCALAPPDATA%\Kiri\bin\docker.exe" unpause buildx_buildkit_kiri-build0'
 
       - name: Trigger LocalDeploy build & health-checked rollout
         shell: cmd

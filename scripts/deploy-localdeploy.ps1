@@ -3,7 +3,7 @@ param(
     [string]$ApiUrl = $env:LOCALDEPLOY_API_URL,
     [string]$AppId = $env:LOCALDEPLOY_APP_ID,
     [string]$Token = $env:LOCALDEPLOY_TOKEN,
-    [int]$TimeoutMinutes = 45,
+    [int]$TimeoutMinutes = 60,
     [int]$PollSeconds = 10
 )
 
