@@ -570,8 +570,12 @@ for (const statement of ddl) {
 // ~30 s against Turso). Keep in sync with ADMIN_SCHEMA_VERSION in
 // src/db/ensure-admin-schema.ts.
 const ADMIN_SCHEMA_VERSION = 2;
-await client.execute(`PRAGMA user_version = ${ADMIN_SCHEMA_VERSION}`);
-console.log(`✓ PRAGMA user_version = ${ADMIN_SCHEMA_VERSION}`);
+await client.execute({
+  sql: `INSERT INTO site_settings (key, value, updated_at) VALUES ('schema_version', ?, ?)
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+  args: [String(ADMIN_SCHEMA_VERSION), Date.now()],
+});
+console.log(`✓ site_settings.schema_version = ${ADMIN_SCHEMA_VERSION}`);
 
 if (orderColumns.size > 0) {
   const finalColumns = await columnsOf("orders");
