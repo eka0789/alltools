@@ -93,9 +93,11 @@ while ((Get-Date) -lt $deadline) {
             $logs = Invoke-RestMethod -Method Get `
                 -Uri "$ApiUrl/api/deployments/$deploymentId/logs" `
                 -Headers $headers
-            Write-Host "[deploy] Last build log lines:"
-            foreach ($line in (@($logs) | Select-Object -Last 40)) {
-                $message = if ($null -ne $line.message) { $line.message } else { [string]$line }
+            # The API returns either an array of log rows or { logs: [...], status }.
+            $entries = if ($null -ne $logs.logs) { @($logs.logs) } else { @($logs) }
+            Write-Host "[deploy] Last build log lines ($($entries.Count) shown):"
+            foreach ($entry in ($entries | Select-Object -Last 60)) {
+                $message = if ($null -ne $entry.message) { $entry.message } else { [string]$entry }
                 Write-Host "  $message"
             }
         } catch {
