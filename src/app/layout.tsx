@@ -124,9 +124,9 @@ export default function RootLayout({
             <ReferralTracker />
             <SiteVisitTracker />
             <SmoothScroll />
+            <Analytics />
           </HideOnAdmin>
           <ServiceWorkerRegistration />
-          <Analytics />
         </LanguageProvider>
       </body>
     </html>

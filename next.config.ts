@@ -21,29 +21,59 @@ function buildCsp(): string {
   const plausibleOrigin = process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN?.trim()
     ? "https://plausible.io"
     : null;
+  const gaDisabled =
+    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim().toLowerCase() === "off" &&
+    process.env.NEXT_PUBLIC_GTM_ID?.trim().toLowerCase() === "off";
 
   const scriptSources = [
     "'self'",
     "'unsafe-inline'",
     ...(isDev ? ["'unsafe-eval'"] : []),
+    ...(!gaDisabled
+      ? ["https://www.googletagmanager.com", "https://www.google-analytics.com"]
+      : []),
     ...(plausibleOrigin ? [plausibleOrigin] : []),
     ...(umamiOrigin ? [umamiOrigin] : []),
   ];
 
   const connectSources = [
     "'self'",
+    ...(!gaDisabled
+      ? [
+          "https://www.google-analytics.com",
+          "https://*.google-analytics.com",
+          "https://*.analytics.google.com",
+          "https://www.googletagmanager.com",
+        ]
+      : []),
     ...(plausibleOrigin ? [plausibleOrigin] : []),
     ...(umamiOrigin ? [umamiOrigin] : []),
     ...(sentryOrigin ? [sentryOrigin] : []),
+  ];
+
+  const imgSources = [
+    "'self'",
+    "data:",
+    "blob:",
+    "https://www.google.com",
+    "https://*.gstatic.com",
+    ...(!gaDisabled
+      ? [
+          "https://www.google-analytics.com",
+          "https://*.google-analytics.com",
+          "https://www.googletagmanager.com",
+        ]
+      : []),
   ];
 
   const directives = [
     "default-src 'self'",
     `script-src ${scriptSources.join(" ")}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://www.google.com https://*.gstatic.com",
+    `img-src ${imgSources.join(" ")}`,
     "font-src 'self' data:",
     `connect-src ${connectSources.join(" ")}`,
+    ...(!gaDisabled ? ["frame-src https://www.googletagmanager.com"] : []),
     "frame-ancestors 'self'",
     "object-src 'none'",
     "base-uri 'self'",
