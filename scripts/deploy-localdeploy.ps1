@@ -38,23 +38,26 @@ $script:UseKiriExec = $false
 $kiriPythonBridge = @'
 import json, sys, urllib.error, urllib.request
 
-req_data = json.load(sys.stdin)
-url = "http://127.0.0.1:8000" + req_data["path"]
-method = req_data["method"]
-body = req_data.get("body")
-data_bytes = body.encode("utf-8") if body is not None else None
-headers = {"Authorization": "Bearer " + req_data["token"]}
-if data_bytes is not None:
-    headers["Content-Type"] = "application/json"
-
-req = urllib.request.Request(url, data=data_bytes, headers=headers, method=method)
 try:
+    req_data = json.load(sys.stdin)
+    url = "http://127.0.0.1:8000" + req_data["path"]
+    method = str(req_data["method"]).upper()
+    body = req_data.get("body")
+    data_bytes = body.encode("utf-8") if (isinstance(body, str) and len(body) > 0) else None
+    headers = {"Authorization": "Bearer " + str(req_data["token"])}
+    if data_bytes is not None:
+        headers["Content-Type"] = "application/json"
+
+    req = urllib.request.Request(url, data=data_bytes, headers=headers, method=method)
     with urllib.request.urlopen(req, timeout=30) as resp:
         sys.stdout.write(resp.read().decode("utf-8"))
 except urllib.error.HTTPError as e:
     err_body = e.read().decode("utf-8", errors="replace")
-    sys.stderr.write(f"HTTP {e.code}: {err_body}\n")
-    sys.exit(1)
+    sys.stdout.write(json.dumps({"__bridge_error__": f"HTTP {e.code}: {err_body}"}))
+    sys.exit(0)
+except Exception as e:
+    sys.stdout.write(json.dumps({"__bridge_error__": f"{type(e).__name__}: {e}"}))
+    sys.exit(0)
 '@
 
 function Invoke-LocalDeployApi {
@@ -111,18 +114,26 @@ function Invoke-LocalDeployApi {
     }
     $env:DOCKER_HOST = "npipe:////./pipe/kiri"
     $bridgeB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($kiriPythonBridge))
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
     try {
         $out = $payload | & $kiriExe exec -i localdeploy-api-1 python3 -c "import base64;exec(base64.b64decode('$bridgeB64'))" 2>&1
+        $exitCode = $LASTEXITCODE
     } finally {
+        $ErrorActionPreference = $prevEap
         $env:DOCKER_CONFIG = $prevDockerConfig
         $env:DOCKER_HOST = $prevDockerHost
     }
-    if ($LASTEXITCODE -ne 0) {
-        throw "Kiri LocalDeploy bridge failed: $($out -join ' ')"
+    if ($exitCode -ne 0) {
+        throw "Kiri LocalDeploy bridge failed (exit $exitCode): $($out -join ' ')"
     }
     $raw = ($out -join "`n").Trim()
     if ([string]::IsNullOrWhiteSpace($raw)) { return $null }
-    return ($raw | ConvertFrom-Json)
+    $parsed = $raw | ConvertFrom-Json
+    if ($parsed.PSObject.Properties.Name -contains "__bridge_error__") {
+        throw "Kiri LocalDeploy bridge error: $($parsed.__bridge_error__)"
+    }
+    return $parsed
 }
 
 Write-Host "[deploy] Requesting deployment for app $AppId via $ApiUrl ..."
