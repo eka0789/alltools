@@ -110,8 +110,9 @@ function Invoke-LocalDeployApi {
         $env:DOCKER_CONFIG = $kiriDockerConfig
     }
     $env:DOCKER_HOST = "npipe:////./pipe/kiri"
+    $bridgeB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($kiriPythonBridge))
     try {
-        $out = $payload | & $kiriExe exec -i localdeploy-api-1 python3 -c $kiriPythonBridge 2>&1
+        $out = $payload | & $kiriExe exec -i localdeploy-api-1 python3 -c "import base64;exec(base64.b64decode('$bridgeB64'))" 2>&1
     } finally {
         $env:DOCKER_CONFIG = $prevDockerConfig
         $env:DOCKER_HOST = $prevDockerHost
