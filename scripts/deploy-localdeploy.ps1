@@ -21,6 +21,78 @@ if ([string]::IsNullOrWhiteSpace($Token)) {
 
 $ApiUrl = $ApiUrl.TrimEnd('/')
 $headers = @{ Authorization = "Bearer $Token" }
+$kiriExe = Join-Path $env:LOCALAPPDATA "Kiri\bin\kiri.exe"
+$isLocalUrl = $ApiUrl -match '^https?://(127\.0\.0\.1|localhost)(:\d+)?$'
+$script:UseKiriExec = $false
+
+$kiriPythonBridge = @'
+import json, sys, urllib.error, urllib.request
+
+req_data = json.load(sys.stdin)
+url = "http://127.0.0.1:8000" + req_data["path"]
+method = req_data["method"]
+body = req_data.get("body")
+data_bytes = body.encode("utf-8") if body is not None else None
+headers = {"Authorization": "Bearer " + req_data["token"]}
+if data_bytes is not None:
+    headers["Content-Type"] = "application/json"
+
+req = urllib.request.Request(url, data=data_bytes, headers=headers, method=method)
+try:
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        sys.stdout.write(resp.read().decode("utf-8"))
+except urllib.error.HTTPError as e:
+    err_body = e.read().decode("utf-8", errors="replace")
+    sys.stderr.write(f"HTTP {e.code}: {err_body}\n")
+    sys.exit(1)
+'@
+
+function Invoke-LocalDeployApi {
+    param(
+        [Parameter(Mandatory = $true)][string]$Method,
+        [Parameter(Mandatory = $true)][string]$Path,
+        [string]$Body = $null
+    )
+
+    if (-not $script:UseKiriExec) {
+        try {
+            $irmParams = @{
+                Method  = $Method
+                Uri     = "$ApiUrl$Path"
+                Headers = $headers
+            }
+            if ($null -ne $Body) {
+                $irmParams.ContentType = "application/json"
+                $irmParams.Body = $Body
+            }
+            return Invoke-RestMethod @irmParams
+        } catch {
+            # If Windows localhost forwarding to WSL/Kiri dropped (no HTTP response),
+            # transparently fall back to calling LocalDeploy inside localdeploy-api-1.
+            if ($isLocalUrl -and -not $_.Exception.Response -and (Test-Path $kiriExe)) {
+                Write-Host "[deploy] Direct $ApiUrl unreachable from Windows host; switching to Kiri container bridge..."
+                $script:UseKiriExec = $true
+            } else {
+                throw
+            }
+        }
+    }
+
+    $payload = @{
+        method = $Method
+        path   = $Path
+        token  = $Token
+        body   = $Body
+    } | ConvertTo-Json -Compress
+
+    $out = $payload | & $kiriExe exec -i localdeploy-api-1 python3 -c $kiriPythonBridge 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        throw "Kiri LocalDeploy bridge failed: $($out -join ' ')"
+    }
+    $raw = ($out -join "`n").Trim()
+    if ([string]::IsNullOrWhiteSpace($raw)) { return $null }
+    return ($raw | ConvertFrom-Json)
+}
 
 Write-Host "[deploy] Requesting deployment for app $AppId via $ApiUrl ..."
 
@@ -33,11 +105,7 @@ for ($attempt = 1; $attempt -le ($delays.Count + 1); $attempt++) {
         Start-Sleep -Seconds $delays[$attempt - 2]
     }
     try {
-        $created = Invoke-RestMethod -Method Post `
-            -Uri "$ApiUrl/api/applications/$AppId/deploy" `
-            -Headers $headers `
-            -ContentType "application/json" `
-            -Body "{}"
+        $created = Invoke-LocalDeployApi -Method Post -Path "/api/applications/$AppId/deploy" -Body "{}"
         break
     } catch {
         $detail = $_.Exception.Message
@@ -66,9 +134,7 @@ while ((Get-Date) -lt $deadline) {
     Start-Sleep -Seconds $PollSeconds
 
     try {
-        $deployment = Invoke-RestMethod -Method Get `
-            -Uri "$ApiUrl/api/deployments/$deploymentId" `
-            -Headers $headers
+        $deployment = Invoke-LocalDeployApi -Method Get -Path "/api/deployments/$deploymentId"
     } catch {
         Write-Host "[deploy] Poll failed, retrying: $($_.Exception.Message)"
         continue
@@ -90,9 +156,7 @@ while ((Get-Date) -lt $deadline) {
     if ($status -eq "failed" -or $status -eq "cancelled" -or $status -eq "error") {
         Write-Host "[deploy] Deployment $status. Error: $($deployment.error_message)"
         try {
-            $logs = Invoke-RestMethod -Method Get `
-                -Uri "$ApiUrl/api/deployments/$deploymentId/logs" `
-                -Headers $headers
+            $logs = Invoke-LocalDeployApi -Method Get -Path "/api/deployments/$deploymentId/logs"
             # The API returns either an array of log rows or { logs: [...], status }.
             $entries = if ($null -ne $logs.logs) { @($logs.logs) } else { @($logs) }
             Write-Host "[deploy] Last build log lines ($($entries.Count) shown):"

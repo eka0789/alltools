@@ -36,7 +36,9 @@ jobs:
       - name: Ensure Kiri buildkit builder is running
         shell: cmd
         continue-on-error: true
-        run: '"%LOCALAPPDATA%\Kiri\bin\docker.exe" unpause buildx_buildkit_kiri-build0'
+        run: |
+          "%LOCALAPPDATA%\Kiri\bin\kiri.exe" unpause buildx_buildkit_default 2>nul || exit /b 0
+          "%LOCALAPPDATA%\Kiri\bin\kiri.exe" unpause buildx_buildkit_kiri-build0 2>nul || exit /b 0
 
       - name: Trigger LocalDeploy build & health-checked rollout
         shell: cmd
