@@ -97,17 +97,24 @@ function Invoke-LocalDeployApi {
     } | ConvertTo-Json -Compress
 
     # When the GitHub runner runs as SYSTEM, kiri.exe looks under systemprofile\.docker
-    # unless DOCKER_CONFIG points to the owning user's .docker directory.
-    $kiriUserRoot = Split-Path (Split-Path (Split-Path (Split-Path $kiriExe)))
+    # unless DOCKER_CONFIG + DOCKER_HOST point to the owning user's Kiri endpoint.
+    # Path shape: <UserProfile>\AppData\Local\Kiri\bin\kiri.exe (5 parents up = <UserProfile>).
+    $kiriUserRoot = Split-Path (Split-Path (Split-Path (Split-Path (Split-Path $kiriExe))))
     $kiriDockerConfig = Join-Path $kiriUserRoot ".docker"
+    if (-not (Test-Path $kiriDockerConfig) -and (Test-Path "C:\Users\EkaDev\.docker")) {
+        $kiriDockerConfig = "C:\Users\EkaDev\.docker"
+    }
     $prevDockerConfig = $env:DOCKER_CONFIG
+    $prevDockerHost = $env:DOCKER_HOST
     if (Test-Path $kiriDockerConfig) {
         $env:DOCKER_CONFIG = $kiriDockerConfig
     }
+    $env:DOCKER_HOST = "npipe:////./pipe/kiri"
     try {
         $out = $payload | & $kiriExe exec -i localdeploy-api-1 python3 -c $kiriPythonBridge 2>&1
     } finally {
         $env:DOCKER_CONFIG = $prevDockerConfig
+        $env:DOCKER_HOST = $prevDockerHost
     }
     if ($LASTEXITCODE -ne 0) {
         throw "Kiri LocalDeploy bridge failed: $($out -join ' ')"
