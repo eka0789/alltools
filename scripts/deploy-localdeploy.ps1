@@ -39,7 +39,7 @@ $kiriPythonBridge = @'
 import json, sys, urllib.error, urllib.request
 
 try:
-    req_data = json.load(sys.stdin)
+    req_data = json.loads(sys.stdin.read().lstrip("\ufeff"))
     url = "http://127.0.0.1:8000" + req_data["path"]
     method = str(req_data["method"]).upper()
     body = req_data.get("body")
