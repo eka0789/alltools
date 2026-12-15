@@ -5,6 +5,7 @@ import { Check, ExternalLink, Scale, Star, X } from "lucide-react";
 import { getTopComparePairs, parseComparePair } from "@/lib/compare-seo";
 import { ToolLogo } from "@/components/tool-logo";
 import { PLATFORM_LABEL, PRICING_LABEL, type Platform, type Pricing } from "@/data/types";
+import { TASK_BY_SLUG } from "@/data/tasks";
 import { JsonLd } from "@/components/json-ld";
 import { buildBreadcrumbSchema } from "@/lib/seo";
 
@@ -140,6 +141,44 @@ export default async function ComparePairPage({ params }: Props) {
       label: "Languages",
       a: toolA.languages.length > 0 ? toolA.languages.join(", ") : "—",
       b: toolB.languages.length > 0 ? toolB.languages.join(", ") : "—",
+    },
+    {
+      label: "Real-world use case",
+      a: toolA.realUseCases[0] ? (
+        <div className="space-y-1 text-xs">
+          <p className="font-medium text-foreground">{toolA.realUseCases[0].title}</p>
+          <p className="text-muted-foreground">
+            <span className="font-medium text-accent">{toolA.realUseCases[0].role}</span> · {toolA.realUseCases[0].outcome}
+          </p>
+        </div>
+      ) : toolA.useCases.length > 0 ? (
+        <span className="text-xs text-muted-foreground">{toolA.useCases.slice(0, 2).join(" · ")}</span>
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      ),
+      b: toolB.realUseCases[0] ? (
+        <div className="space-y-1 text-xs">
+          <p className="font-medium text-foreground">{toolB.realUseCases[0].title}</p>
+          <p className="text-muted-foreground">
+            <span className="font-medium text-accent">{toolB.realUseCases[0].role}</span> · {toolB.realUseCases[0].outcome}
+          </p>
+        </div>
+      ) : toolB.useCases.length > 0 ? (
+        <span className="text-xs text-muted-foreground">{toolB.useCases.slice(0, 2).join(" · ")}</span>
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      ),
+    },
+    {
+      label: "Tasks",
+      a:
+        toolA.tasks.length > 0
+          ? toolA.tasks.map((slug) => TASK_BY_SLUG.get(slug)?.shortLabel ?? slug).join(", ")
+          : "—",
+      b:
+        toolB.tasks.length > 0
+          ? toolB.tasks.map((slug) => TASK_BY_SLUG.get(slug)?.shortLabel ?? slug).join(", ")
+          : "—",
     },
     {
       label: "Install Command",

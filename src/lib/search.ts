@@ -1,5 +1,6 @@
 import type { ToolWithMeta } from "./data";
 import { getCatalog } from "./data";
+import { TASK_BY_SLUG } from "@/data/tasks";
 
 // ── Normalization & fuzzy helpers ───────────────────────────────────────
 
@@ -201,6 +202,7 @@ function buildIndex(): IndexedTool[] {
           ...tool.languages,
           ...tool.frameworks,
           ...tool.platforms,
+          ...tool.tasks,
           tool.categorySlug,
           tool.subcategorySlug ?? "",
         ]
@@ -208,7 +210,19 @@ function buildIndex(): IndexedTool[] {
           .map((t) => normalize(t)),
       ),
       blob: normalize(
-        [tool.description, ...tool.useCases, tool.categoryName].join(" "),
+        [
+          tool.description,
+          ...tool.useCases,
+          ...tool.realUseCases.flatMap((u) => [
+            u.title,
+            u.role,
+            u.problem,
+            u.workflow,
+            u.outcome,
+            ...(u.stack ?? []),
+          ]),
+          tool.categoryName,
+        ].join(" "),
       ),
     };
   });
@@ -226,6 +240,7 @@ export interface SearchFilters {
   sub?: string;
   pricing?: string;
   platform?: string;
+  task?: string;
   tag?: string;
   lang?: string;
   framework?: string;
@@ -251,6 +266,7 @@ export function parseFilters(sp: Record<string, string | string[] | undefined>):
     sub: one("sub"),
     pricing: one("pricing"),
     platform: one("platform"),
+    task: one("task"),
     tag: one("tag"),
     lang: one("lang"),
     framework: one("framework"),
@@ -271,6 +287,7 @@ function passesFilters(item: IndexedTool, f: SearchFilters): boolean {
   if (f.sub && t.subcategorySlug !== f.sub) return false;
   if (f.pricing && t.pricing !== f.pricing) return false;
   if (f.platform && !t.platforms.includes(f.platform)) return false;
+  if (f.task && !t.tasks.includes(f.task)) return false;
   if (f.tag && !t.tags.some((x) => normalize(x) === normalize(f.tag!))) return false;
   if (f.lang && !t.languages.some((x) => normalize(x) === normalize(f.lang!))) return false;
   if (f.framework && !t.frameworks.some((x) => normalize(x) === normalize(f.framework!))) return false;
@@ -363,6 +380,13 @@ export interface SearchResult {
   facets: {
     categories: { slug: string; name: string; count: number }[];
     pricing: { key: string; count: number }[];
+    tasks: { slug: string; label: string; count: number }[];
+    quick: {
+      freeOrOss: number;
+      freeAndOss: number;
+      openSource: number;
+      selfHosted: number;
+    };
   };
 }
 
@@ -450,20 +474,45 @@ export function searchTools(opts: SearchOptions): SearchResult {
 
   // Facets: counts computed on the q-matched pool (so they reflect what the
   // query actually found) ignoring the facet's own filter.
-  const rest = { ...filters } as Partial<SearchFilters>;
-  delete rest.category;
   const catCounts = new Map<string, { name: string; count: number }>();
   const pricingCounts = new Map<string, number>();
+  const taskCounts = new Map<string, number>();
+  let freeOrOss = 0;
+  let freeAndOss = 0;
+  let openSourceCount = 0;
+  let selfHostedCount = 0;
   if (opts.facets !== false) {
+    const withoutCategory: SearchFilters = { ...filters, category: undefined, sub: undefined };
+    const withoutPricing: SearchFilters = { ...filters, pricing: undefined, free: undefined };
+    const withoutPricingOrOss: SearchFilters = { ...filters, pricing: undefined, free: undefined, oss: undefined };
+    const withoutOss: SearchFilters = { ...filters, oss: undefined };
+    const withoutSelfHosted: SearchFilters = { ...filters, selfhosted: undefined };
+    const withoutTask: SearchFilters = { ...filters, task: undefined };
+
     for (const item of qMatched) {
       const t = item.tool;
-      if (passesFilters(item, { ...rest, category: undefined })) {
+      if (passesFilters(item, withoutCategory)) {
         const cur = catCounts.get(t.categorySlug) ?? { name: t.categoryName, count: 0 };
         cur.count += 1;
         catCounts.set(t.categorySlug, cur);
       }
-      if (passesFilters(item, { ...rest, pricing: undefined })) {
+      if (passesFilters(item, withoutPricing)) {
         pricingCounts.set(t.pricing, (pricingCounts.get(t.pricing) ?? 0) + 1);
+      }
+      if (passesFilters(item, withoutPricingOrOss)) {
+        if (t.pricing === "free" || t.openSource) freeOrOss += 1;
+        if (t.pricing === "free" && t.openSource) freeAndOss += 1;
+      }
+      if (t.openSource && passesFilters(item, withoutOss)) {
+        openSourceCount += 1;
+      }
+      if (t.selfHosted && passesFilters(item, withoutSelfHosted)) {
+        selfHostedCount += 1;
+      }
+      if (passesFilters(item, withoutTask)) {
+        for (const taskSlug of t.tasks) {
+          taskCounts.set(taskSlug, (taskCounts.get(taskSlug) ?? 0) + 1);
+        }
       }
     }
   }
@@ -486,6 +535,19 @@ export function searchTools(opts: SearchOptions): SearchResult {
         key,
         count: pricingCounts.get(key) ?? 0,
       })),
+      tasks: [...taskCounts.entries()]
+        .map(([slug, count]) => ({
+          slug,
+          label: TASK_BY_SLUG.get(slug)?.shortLabel ?? slug,
+          count,
+        }))
+        .sort((a, b) => b.count - a.count),
+      quick: {
+        freeOrOss,
+        freeAndOss,
+        openSource: openSourceCount,
+        selfHosted: selfHostedCount,
+      },
     },
   };
 }

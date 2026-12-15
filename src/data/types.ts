@@ -1,5 +1,16 @@
 export type Pricing = "free" | "freemium" | "paid";
 
+export interface RealUseCase {
+  title: string;        // Concrete scenario title, e.g. "Zero-downtime PostgreSQL migrations in CI"
+  role: string;         // Developer/team role, e.g. "Backend engineer", "DevOps team"
+  problem: string;      // Context / pain point being solved
+  workflow: string;     // How the tool is used in a real workflow
+  outcome: string;      // Concrete result or trade-off achieved
+  stack?: string[];     // Companion tools/stack, e.g. ["Next.js", "PostgreSQL", "GitHub Actions"]
+  sourceUrl: string;    // Public verifiable reference (official docs, case study, engineering blog, GitHub)
+  verifiedAt?: string;  // ISO date string (YYYY-MM-DD)
+}
+
 export interface SeedCategory {
   slug: string;
   name: string;
@@ -32,6 +43,8 @@ export interface SeedTool {
   install?: string; // official install/getting-started command (verifiable)
   pros?: string[]; // editorial strengths (top tools)
   cons?: string[]; // editorial trade-offs / when NOT to use
+  realUseCases?: RealUseCase[]; // verified real-world developer scenarios
+  tasks?: string[]; // canonical task slugs (see src/data/tasks.ts)
 }
 
 export const PRICING_LABEL: Record<Pricing, string> = {

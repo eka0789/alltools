@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCatalog } from "@/lib/data";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
+import type { RealUseCase } from "@/data/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,6 +26,9 @@ export interface BulkTool {
   documentationUrl: string | null;
   githubStars: number | null;
   installCommand: string | null;
+  useCases: string[];
+  realUseCases: RealUseCase[];
+  tasks: string[];
   pros: string[];
   cons: string[];
 }
@@ -70,6 +74,9 @@ export async function GET(req: NextRequest) {
       documentationUrl: t.documentationUrl,
       githubStars: t.githubStars,
       installCommand: t.installCommand,
+      useCases: t.useCases,
+      realUseCases: t.realUseCases,
+      tasks: t.tasks,
       pros: t.pros,
       cons: t.cons,
     });

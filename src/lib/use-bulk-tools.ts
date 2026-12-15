@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { RealUseCase } from "@/data/types";
 
 export interface BulkTool {
   slug: string;
@@ -19,6 +20,9 @@ export interface BulkTool {
   documentationUrl: string | null;
   githubStars: number | null;
   installCommand?: string | null;
+  useCases?: string[];
+  realUseCases?: RealUseCase[];
+  tasks?: string[];
   pros?: string[];
   cons?: string[];
 }

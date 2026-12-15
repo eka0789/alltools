@@ -68,6 +68,9 @@ export const tools = sqliteTable(
     languages: text("languages").notNull().default("[]"),
     frameworks: text("frameworks").notNull().default("[]"),
     useCases: text("use_cases").notNull().default("[]"),
+    // Verified real-world developer use cases (JSON RealUseCase[]) & canonical task slugs (JSON string[])
+    realUseCases: text("real_use_cases").notNull().default("[]"),
+    tasks: text("tasks").notNull().default("[]"),
     // Editorial decision aid: honest strengths and trade-offs (top tools).
     pros: text("pros").notNull().default("[]"),
     cons: text("cons").notNull().default("[]"),

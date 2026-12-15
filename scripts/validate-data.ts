@@ -9,6 +9,8 @@ import { COLLECTIONS } from "../src/data/collections";
 import { INSTALL_COMMANDS } from "../src/data/install-commands";
 import { GLOSSARY } from "../src/data/glossary";
 import { EDITORIAL } from "../src/data/editorial";
+import { REAL_USE_CASES } from "../src/data/real-use-cases";
+import { TASK_BY_SLUG, deriveTasksForTool } from "../src/data/tasks";
 import { TOOL_META_OVERRIDES } from "../src/data/tool-metadata";
 import { slugify } from "../src/lib/slug";
 
@@ -113,6 +115,38 @@ for (const [slug, entry] of Object.entries(EDITORIAL)) {
   }
 }
 
+// ── Real-world use cases ─────────────────────────────────────────────────
+for (const [slug, cases] of Object.entries(REAL_USE_CASES)) {
+  if (!bySlug.has(slug)) fail(`realUseCases key "${slug}" does not match any tool slug`);
+  if (!Array.isArray(cases) || cases.length === 0) {
+    fail(`realUseCases "${slug}" must contain at least one entry`);
+    continue;
+  }
+  for (const [idx, uc] of cases.entries()) {
+    const label = `realUseCases "${slug}"[${idx}]`;
+    if (!uc.title?.trim() || !uc.role?.trim() || !uc.problem?.trim() || !uc.workflow?.trim() || !uc.outcome?.trim()) {
+      fail(`${label}: title, role, problem, workflow, and outcome are all required`);
+    }
+    try {
+      const parsed = new URL(uc.sourceUrl);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        fail(`${label}: sourceUrl must be http(s)`);
+      }
+    } catch {
+      fail(`${label}: invalid sourceUrl "${uc.sourceUrl}"`);
+    }
+  }
+}
+
+// ── Explicit task slugs ──────────────────────────────────────────────────
+for (const t of ALL_SEED_TOOLS) {
+  for (const taskSlug of t.tasks ?? []) {
+    if (!TASK_BY_SLUG.has(taskSlug)) {
+      fail(`${t.n}: unknown task slug "${taskSlug}"`);
+    }
+  }
+}
+
 // ── Glossary ─────────────────────────────────────────────────────────────
 const termSlugs = new Set<string>();
 for (const term of GLOSSARY) {
@@ -139,8 +173,20 @@ for (const t of ALL_SEED_TOOLS) {
 const pct = (n: number) => `${Math.round((n / ALL_SEED_TOOLS.length) * 100)}%`;
 const count = (f: (t: (typeof ALL_SEED_TOOLS)[number]) => boolean) =>
   ALL_SEED_TOOLS.filter(f).length;
+const mappedTaskCount = count(
+  (t) =>
+    deriveTasksForTool({
+      categorySlug: t.c,
+      subcategorySlug: t.s ?? null,
+      description: t.d,
+      tags: t.t ?? [],
+      useCases: t.use ?? [],
+      tasks: t.tasks,
+      realUseCases: t.realUseCases ?? REAL_USE_CASES[slugOf(t)],
+    }).length > 0,
+);
 console.log(
-  `\nCoverage: ${ALL_SEED_TOOLS.length} tools · langs ${pct(count((t) => (t.langs?.length ?? 0) > 0))} · fw ${pct(count((t) => (t.fw?.length ?? 0) > 0))} · alt ${pct(count((t) => (t.alt?.length ?? 0) > 0))} · docs ${pct(count((t) => !!t.docs))} · install ${pct(count((t) => !!t.install || !!INSTALL_COMMANDS[slugOf(t)]))}`,
+  `\nCoverage: ${ALL_SEED_TOOLS.length} tools · langs ${pct(count((t) => (t.langs?.length ?? 0) > 0))} · fw ${pct(count((t) => (t.fw?.length ?? 0) > 0))} · alt ${pct(count((t) => (t.alt?.length ?? 0) > 0))} · docs ${pct(count((t) => !!t.docs))} · install ${pct(count((t) => !!t.install || !!INSTALL_COMMANDS[slugOf(t)]))} · realUseCases ${Object.keys(REAL_USE_CASES).length} · tasks ${pct(mappedTaskCount)}`,
 );
 const perCat = new Map<string, number>();
 for (const t of ALL_SEED_TOOLS) perCat.set(t.c, (perCat.get(t.c) ?? 0) + 1);

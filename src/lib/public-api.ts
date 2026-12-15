@@ -57,6 +57,8 @@ export function slimTool(t: ToolWithMeta) {
     languages: t.languages,
     frameworks: t.frameworks,
     useCases: t.useCases,
+    realUseCases: t.realUseCases,
+    tasks: t.tasks,
     pros: t.pros,
     cons: t.cons,
     installCommand: t.installCommand,

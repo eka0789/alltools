@@ -117,7 +117,7 @@ export default async function SeoLandingPageRoute({ params }: Props) {
               <th className="py-2 pr-4 font-medium">Tool</th>
               <th className="py-2 pr-4 font-medium">Pricing</th>
               <th className="py-2 pr-4 font-medium">Platforms</th>
-              <th className="py-2 pr-4 font-medium">Top Strength</th>
+              <th className="py-2 pr-4 font-medium">Real-World Use Case / Strength</th>
               <th className="py-2 font-medium">Link</th>
             </tr>
           </thead>
@@ -137,7 +137,7 @@ export default async function SeoLandingPageRoute({ params }: Props) {
                   {tool.platforms.slice(0, 2).join(", ") || "Web"}
                 </td>
                 <td className="py-2.5 pr-4 text-muted-foreground max-w-xs truncate">
-                  {tool.pros?.[0] ?? tool.description}
+                  {tool.realUseCases[0]?.title ?? tool.pros?.[0] ?? tool.useCases[0] ?? tool.description}
                 </td>
                 <td className="py-2.5">
                   <Link

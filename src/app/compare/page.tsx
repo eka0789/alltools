@@ -9,6 +9,7 @@ import { useBulkTools, type BulkTool } from "@/lib/use-bulk-tools";
 import { ToolLogo } from "@/components/tool-logo";
 import { useLanguage } from "@/lib/i18n";
 import { PRICING_LABEL, PLATFORM_LABEL, type Pricing, type Platform } from "@/data/types";
+import { TASK_BY_SLUG } from "@/data/tasks";
 
 const PRESET_COMPARISONS = [
   { label: "Next.js vs Astro vs Vite", slugs: ["next-js", "astro", "vite"] },
@@ -305,6 +306,40 @@ function CompareInner() {
                 ) : (
                   <span className="text-muted-foreground">—</span>
                 )}
+              </Cell>
+            ))}
+
+            <Row label="Real-world use case" />
+            {ordered.map((t) => {
+              const uc = t.realUseCases?.[0];
+              return (
+                <Cell key={`uc-${t.slug}`}>
+                  {uc ? (
+                    <div className="space-y-1 text-left text-xs">
+                      <p className="font-medium text-foreground">{uc.title}</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        <span className="font-medium text-accent">{uc.role}</span> · {uc.outcome}
+                      </p>
+                    </div>
+                  ) : t.useCases && t.useCases.length > 0 ? (
+                    <p className="text-left text-xs text-muted-foreground">
+                      {t.useCases.slice(0, 2).join(" · ")}
+                    </p>
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  )}
+                </Cell>
+              );
+            })}
+
+            <Row label="Tasks" />
+            {ordered.map((t) => (
+              <Cell key={`tk-${t.slug}`}>
+                <List
+                  items={(t.tasks ?? []).map(
+                    (slug) => TASK_BY_SLUG.get(slug)?.shortLabel ?? slug,
+                  )}
+                />
               </Cell>
             ))}
 

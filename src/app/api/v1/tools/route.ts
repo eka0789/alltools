@@ -7,7 +7,7 @@ import { corsPreflight, errorJson, publicJson, slimTool } from "@/lib/public-api
 export const runtime = "nodejs";
 
 // GET /api/v1/tools — paginated public catalog with optional filters.
-// Params: page, perPage (≤100), category, tag, pricing, q, sort.
+// Params: page, perPage (≤100), category, tag, task, pricing, q, sort.
 export async function GET(req: NextRequest) {
   const limiter = await rateLimitPersistent(`public-api:${clientIp(req)}`, 60, 60_000);
   if (!limiter.ok) {
@@ -18,6 +18,7 @@ export async function GET(req: NextRequest) {
   const q = (sp.get("q") ?? "").trim().slice(0, 200);
   const category = (sp.get("category") ?? "").trim().toLowerCase();
   const tag = (sp.get("tag") ?? "").trim().toLowerCase();
+  const task = (sp.get("task") ?? "").trim().toLowerCase();
   const pricing = (sp.get("pricing") ?? "").trim().toLowerCase();
   const sortParam = sp.get("sort") ?? "name";
   const sort =
@@ -34,7 +35,18 @@ export async function GET(req: NextRequest) {
   let total: number;
   if (q) {
     // Reuse the in-app search (fuzzy + synonyms + intents) for q queries.
-    const result = searchTools({ q, filters: { category: category || undefined, tag: tag || undefined, pricing: pricing || undefined }, page, perPage, sort });
+    const result = searchTools({
+      q,
+      filters: {
+        category: category || undefined,
+        tag: tag || undefined,
+        task: task || undefined,
+        pricing: pricing || undefined,
+      },
+      page,
+      perPage,
+      sort,
+    });
     items = result.items;
     total = result.total;
   } else {
@@ -42,6 +54,7 @@ export async function GET(req: NextRequest) {
     let pool = tools.filter((t) => t.status === "active");
     if (category) pool = pool.filter((t) => t.categorySlug === category);
     if (tag) pool = pool.filter((t) => t.tags.includes(tag));
+    if (task) pool = pool.filter((t) => t.tasks.includes(task));
     if (pricing) pool = pool.filter((t) => t.pricing === pricing);
     total = pool.length;
     const sorted = [...pool].sort((a, b) => {

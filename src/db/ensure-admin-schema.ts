@@ -182,7 +182,7 @@ let ready: Promise<void> | null = null;
 // in `site_settings` because Turso rejects PRAGMA writes. Previously every cold
 // start executed ~50 DDL statements against Turso (~600 ms each), blocking the
 // event loop for ~30 s so health checks and first page loads timed out.
-const ADMIN_SCHEMA_VERSION = 2;
+const ADMIN_SCHEMA_VERSION = 3;
 
 async function schemaVersion(): Promise<number> {
   try {
@@ -245,6 +245,12 @@ export async function ensureAdminSchema(): Promise<void> {
         }
         if (!toolColumns.has("featured_order")) {
           await dbClient.execute("ALTER TABLE `tools` ADD `featured_order` integer");
+        }
+        if (!toolColumns.has("real_use_cases")) {
+          await dbClient.execute("ALTER TABLE `tools` ADD `real_use_cases` text NOT NULL DEFAULT '[]'");
+        }
+        if (!toolColumns.has("tasks")) {
+          await dbClient.execute("ALTER TABLE `tools` ADD `tasks` text NOT NULL DEFAULT '[]'");
         }
       }
 

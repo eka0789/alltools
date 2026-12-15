@@ -4,6 +4,8 @@ import { CATEGORIES } from "../data/categories";
 import { ALL_SEED_TOOLS } from "../data/tools";
 import { INSTALL_COMMANDS } from "../data/install-commands";
 import { EDITORIAL } from "../data/editorial";
+import { REAL_USE_CASES } from "../data/real-use-cases";
+import { deriveTasksForTool } from "../data/tasks";
 import type { Pricing } from "../data/types";
 import { slugify } from "../lib/slug";
 import { readFileSync } from "node:fs";
@@ -175,6 +177,16 @@ async function main() {
 
     const createdAt = SEED_EPOCH_MS + i * 3 * 60 * 60 * 1000; // stable, staggered 3h apart
     const stats = githubStats[slug];
+    const toolRealUseCases = t.realUseCases ?? REAL_USE_CASES[slug] ?? [];
+    const toolTasks = deriveTasksForTool({
+      categorySlug: t.c,
+      subcategorySlug: t.s ?? null,
+      description: t.d,
+      tags: entryTags,
+      useCases: t.use ?? [],
+      tasks: t.tasks,
+      realUseCases: toolRealUseCases,
+    });
     await db.insert(tools)
       .values({
         name: t.n,
@@ -195,6 +207,8 @@ async function main() {
         languages: JSON.stringify(t.langs ?? []),
         frameworks: JSON.stringify(t.fw ?? []),
         useCases: JSON.stringify(t.use ?? []),
+        realUseCases: JSON.stringify(toolRealUseCases),
+        tasks: JSON.stringify(toolTasks),
         pros: JSON.stringify(EDITORIAL[slug]?.pros ?? t.pros ?? []),
         cons: JSON.stringify(EDITORIAL[slug]?.cons ?? t.cons ?? []),
         alternatives: JSON.stringify(pick(t.alt)),

@@ -57,6 +57,8 @@ const COLUMN_MAP = {
   documentation_url: "documentationUrl",
   install_command: "installCommand",
   use_cases: "useCases",
+  real_use_cases: "realUseCases",
+  tasks: "tasks",
   pros: "pros",
   cons: "cons",
   related_tools: "relatedTools",

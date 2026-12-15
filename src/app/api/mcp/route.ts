@@ -54,6 +54,7 @@ const TOOL_DEFS = [
       properties: {
         query: { type: "string", description: "Search query (tool name, task, or keyword)" },
         category: { type: "string", description: "Optional category slug filter (e.g. 'database', 'frontend')" },
+        task: { type: "string", description: "Optional developer task slug filter (e.g. 'api-testing', 'auth', 'ai-agent', 'ci-cd')" },
         pricing: { type: "string", enum: ["free", "freemium", "paid"], description: "Optional pricing filter" },
         limit: { type: "number", description: "Max results, 1-25 (default 8)" },
       },
@@ -156,10 +157,11 @@ function callTool(name: string, args: Record<string, unknown>) {
     if (!query) return textContent("Error: query is required.");
     const limit = Math.min(25, Math.max(1, Number(args.limit) || 8));
     const category = typeof args.category === "string" ? args.category.toLowerCase() : undefined;
+    const task = typeof args.task === "string" ? args.task.toLowerCase() : undefined;
     const pricing = typeof args.pricing === "string" ? args.pricing.toLowerCase() : undefined;
     const result = searchTools({
       q: query.slice(0, 200),
-      filters: { category, pricing },
+      filters: { category, task, pricing },
       page: 1,
       perPage: limit,
       facets: false,
@@ -191,7 +193,13 @@ function callTool(name: string, args: Record<string, unknown>) {
       t.pros.length ? `\nStrengths:\n${t.pros.map((p) => `+ ${p}`).join("\n")}` : "",
       t.cons.length ? `\nTrade-offs:\n${t.cons.map((c) => `- ${c}`).join("\n")}` : "",
       t.alternatives.length ? `\nAlternatives: ${t.alternatives.join(", ")}` : "",
+      t.tasks.length ? `\nTasks: ${t.tasks.join(", ")}` : "",
       t.useCases.length ? `\nUseful for: ${t.useCases.join("; ")}` : "",
+      t.realUseCases.length
+        ? `\nReal-world use cases:\n${t.realUseCases
+            .map((u) => `- **${u.title}** (${u.role}): ${u.outcome} [Source: ${u.sourceUrl}]`)
+            .join("\n")}`
+        : "",
     ].filter(Boolean);
     return textContent(parts.join("\n"));
   }
@@ -215,6 +223,9 @@ function callTool(name: string, args: Record<string, unknown>) {
         t.installCommand ? `- Install: \`${t.installCommand}\`` : "",
         t.pros.length ? `- Strengths: ${t.pros.join("; ")}` : "",
         t.cons.length ? `- Trade-offs: ${t.cons.join("; ")}` : "",
+        t.realUseCases.length
+          ? `- Real-world use case: ${t.realUseCases[0].title} (${t.realUseCases[0].role}) — ${t.realUseCases[0].outcome}`
+          : "",
         `- URL: ${t.url}`,
       ]
         .filter(Boolean)

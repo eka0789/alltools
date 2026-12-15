@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ExternalLink, Star } from "lucide-react";
+import { Briefcase, ExternalLink, Star } from "lucide-react";
 import type { ToolWithMeta } from "@/lib/data";
 import { ToolLogo } from "./tool-logo";
 import { FavoriteButton } from "./favorite-button";
@@ -78,6 +78,21 @@ export function ToolCard({ tool, index = 0 }: { tool: ToolWithMeta; index?: numb
       <p className="line-clamp-2 text-sm text-muted-foreground">
         {tool.description}
       </p>
+      {(tool.realUseCases[0] || tool.useCases[0]) && (
+        <p
+          className="flex items-start gap-1.5 rounded-md bg-muted/60 px-2.5 py-1.5 text-xs text-foreground/85"
+          title={
+            tool.realUseCases[0]
+              ? `${tool.realUseCases[0].role}: ${tool.realUseCases[0].outcome}`
+              : tool.useCases[0]
+          }
+        >
+          <Briefcase className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
+          <span className="line-clamp-1">
+            {tool.realUseCases[0]?.title ?? tool.useCases[0]}
+          </span>
+        </p>
+      )}
       {tool.tags.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {tool.tags.slice(0, 4).map((tag) => (

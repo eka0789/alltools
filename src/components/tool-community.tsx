@@ -157,7 +157,7 @@ export function ToolCommunity({ slug, toolName }: { slug: string; toolName: stri
             )}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Klik &ldquo;Saya Pakai Ini&rdquo; atau bagikan pengalaman Anda menggunakan {toolName}.
+            Klik &ldquo;Saya Pakai Ini&rdquo; atau ceritakan proyek nyata yang kamu bangun dengan {toolName} (masalah, stack, dan hasilnya).
           </p>
         </div>
 
@@ -185,14 +185,14 @@ export function ToolCommunity({ slug, toolName }: { slug: string; toolName: stri
               onClick={() => setShowForm((v) => !v)}
               className="btn-secondary !px-3 !py-1.5 text-xs"
             >
-              {state.myReview ? "Edit Ulasan Saya" : "Tulis Ulasan"}
+              {state.myReview ? "Edit Cerita Saya" : "Bagikan Use Case / Ulasan"}
             </button>
           ) : (
             <Link
               href={`/login?next=${encodeURIComponent(`/tools/${slug}`)}`}
               className="btn-secondary !px-3 !py-1.5 text-xs"
             >
-              Login untuk Ulas
+              Login untuk Bagikan Use Case
             </Link>
           )}
         </div>
@@ -255,15 +255,35 @@ export function ToolCommunity({ slug, toolName }: { slug: string; toolName: stri
               className="input text-xs"
             />
           </div>
-          <textarea
-            rows={3}
-            required
-            minLength={8}
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            placeholder="Pengalaman nyata memakai tool ini di proyek..."
-            className="input w-full text-xs"
-          />
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-muted-foreground">
+                Ceritakan proyek nyata yang kamu bangun dengan {toolName}:
+              </span>
+              {!comment.trim() && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setComment(
+                      "Proyek & masalah: \nStack yang dipakai: \nHasil / trade-off: ",
+                    )
+                  }
+                  className="text-[11px] font-medium text-accent hover:underline"
+                >
+                  + Pakai template use case
+                </button>
+              )}
+            </div>
+            <textarea
+              rows={4}
+              required
+              minLength={8}
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder={`Contoh: Kami pakai ${toolName} untuk ... bersama stack ... sehingga ...`}
+              className="input w-full text-xs"
+            />
+          </div>
           {error && <p className="text-rose-400">{error}</p>}
           <div className="flex items-center justify-between">
             <button type="submit" disabled={submitting} className="btn-primary text-xs">

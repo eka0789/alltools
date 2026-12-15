@@ -4,7 +4,9 @@ import { notFound, permanentRedirect } from "next/navigation";
 import {
   ArrowUpRight,
   BookOpen,
+  Briefcase,
   CheckCircle2,
+  ExternalLink,
   GitCommitHorizontal,
   Link2,
   Star,
@@ -38,6 +40,7 @@ import { getToolBySlug, getCatalog } from "@/lib/data";
 import { getToolReviewAggregate } from "@/lib/tool-community";
 import { lookupRedirect } from "@/lib/redirects";
 import { PLATFORM_LABEL, type Platform } from "@/data/types";
+import { TASK_BY_SLUG } from "@/data/tasks";
 import { formatCompact, formatDate, formatNumberExact, monthsSince } from "@/lib/slug";
 import { JsonLd } from "@/components/json-ld";
 import { buildBreadcrumbSchema } from "@/lib/seo";
@@ -262,20 +265,108 @@ export default async function ToolPage({ params }: Props) {
             </section>
           )}
 
+          {/* Real-world use cases (P1) */}
+          {tool.realUseCases.length > 0 && (
+            <section className="card p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                  <Briefcase className="h-4 w-4 text-accent" />
+                  <LocalizedText id="Contoh penggunaan nyata" en="Real-world use cases" />
+                </h2>
+                <span className="text-[11px] text-muted-foreground">
+                  <LocalizedText id="Terverifikasi dari sumber publik" en="Verified from public sources" />
+                </span>
+              </div>
+              <div className="mt-4 space-y-4">
+                {tool.realUseCases.map((uc) => (
+                  <article
+                    key={uc.title}
+                    className="rounded-xl border border-border bg-background/60 p-4"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-foreground">{uc.title}</h3>
+                      <span className="tag-badge shrink-0">{uc.role}</span>
+                    </div>
+                    <dl className="mt-3 space-y-2 text-xs leading-relaxed">
+                      <div>
+                        <dt className="inline font-semibold text-foreground">
+                          <LocalizedText id="Masalah: " en="Problem: " />
+                        </dt>
+                        <dd className="inline text-muted-foreground">{uc.problem}</dd>
+                      </div>
+                      <div>
+                        <dt className="inline font-semibold text-foreground">
+                          <LocalizedText id="Workflow: " en="Workflow: " />
+                        </dt>
+                        <dd className="inline text-muted-foreground">{uc.workflow}</dd>
+                      </div>
+                      <div>
+                        <dt className="inline font-semibold text-success">
+                          <LocalizedText id="Hasil: " en="Outcome: " />
+                        </dt>
+                        <dd className="inline text-foreground/90">{uc.outcome}</dd>
+                      </div>
+                    </dl>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5">
+                      <div className="flex flex-wrap gap-1.5">
+                        {(uc.stack ?? []).map((item) => (
+                          <span key={item} className="tag-badge">
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+                      <a
+                        href={uc.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:underline"
+                      >
+                        <LocalizedText id="Sumber publik" en="Public source" />
+                        <ExternalLink className="h-3 w-3" />
+                        {uc.verifiedAt && (
+                          <span className="text-muted-foreground">({uc.verifiedAt})</span>
+                        )}
+                      </a>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* Useful for */}
-          {tool.useCases.length > 0 && (
+          {(tool.useCases.length > 0 || tool.tasks.length > 0) && (
             <section className="card p-5">
               <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                 <LocalizedText id="Cocok untuk" en="Useful for" />
               </h2>
-              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                {tool.useCases.map((u) => (
-                  <li key={u} className="flex items-start gap-2 text-sm">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-                    {u}
-                  </li>
-                ))}
-              </ul>
+              {tool.tasks.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {tool.tasks.map((taskSlug) => {
+                    const task = TASK_BY_SLUG.get(taskSlug);
+                    return (
+                      <Link
+                        key={taskSlug}
+                        href={`/tools?task=${encodeURIComponent(taskSlug)}`}
+                        className="chip text-xs hover:border-accent hover:text-accent"
+                        title={task?.description}
+                      >
+                        {task?.shortLabel ?? taskSlug}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+              {tool.useCases.length > 0 && (
+                <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {tool.useCases.map((u) => (
+                    <li key={u} className="flex items-start gap-2 text-sm">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                      {u}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
           )}
 

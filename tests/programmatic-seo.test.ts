@@ -49,4 +49,15 @@ describe("programmatic SEO landing pages", () => {
       expect(typeof m.filter).toBe("function");
     }
   });
+
+  it("generates category x task SEO landing pages (P2)", () => {
+    const pages = getSeoLandingPages();
+    const taskPages = pages.filter((p) =>
+      SEO_MODIFIERS.some((m) => m.slug === p.modifierSlug && m.kind === "task"),
+    );
+    expect(taskPages.length).toBeGreaterThanOrEqual(10);
+    const devopsContainers = getSeoLandingPage("devops", "containers");
+    expect(devopsContainers).not.toBeNull();
+    expect(devopsContainers?.title).toContain("for Containers");
+  });
 });

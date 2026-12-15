@@ -4,6 +4,9 @@ import { categories, subcategories, toolClicks, tools } from "@/db/schema";
 import type { Category, Subcategory, Tool } from "@/db/schema";
 import { eq, sql, isNull, and, gt } from "drizzle-orm";
 import catalogJson from "@/data/catalog.generated.json";
+import type { RealUseCase } from "@/data/types";
+import { deriveTasksForTool } from "@/data/tasks";
+import { REAL_USE_CASES } from "@/data/real-use-cases";
 
 type ToolJsonField =
   | "tags"
@@ -11,6 +14,8 @@ type ToolJsonField =
   | "languages"
   | "frameworks"
   | "useCases"
+  | "realUseCases"
+  | "tasks"
   | "pros"
   | "cons"
   | "alternatives"
@@ -22,6 +27,8 @@ export type ToolWithMeta = Omit<Tool, ToolJsonField> & {
   languages: string[];
   frameworks: string[];
   useCases: string[];
+  realUseCases: RealUseCase[];
+  tasks: string[];
   pros: string[];
   cons: string[];
   alternatives: string[];
@@ -57,13 +64,55 @@ interface RawRow {
 }
 
 function parseJsonArray(value: unknown): string[] {
+  if (Array.isArray(value)) return value.filter((v): v is string => typeof v === "string");
   if (typeof value !== "string") return [];
   try {
     const parsed = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : [];
   } catch {
     return [];
   }
+}
+
+function parseRealUseCases(value: unknown): RealUseCase[] {
+  let arr: unknown = value;
+  if (typeof value === "string") {
+    try {
+      arr = JSON.parse(value);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(arr)) return [];
+  const out: RealUseCase[] = [];
+  for (const item of arr) {
+    if (!item || typeof item !== "object") continue;
+    const r = item as Record<string, unknown>;
+    if (
+      typeof r.title !== "string" ||
+      typeof r.role !== "string" ||
+      typeof r.problem !== "string" ||
+      typeof r.workflow !== "string" ||
+      typeof r.outcome !== "string" ||
+      typeof r.sourceUrl !== "string" ||
+      !r.sourceUrl.startsWith("http")
+    ) {
+      continue;
+    }
+    out.push({
+      title: r.title,
+      role: r.role,
+      problem: r.problem,
+      workflow: r.workflow,
+      outcome: r.outcome,
+      stack: Array.isArray(r.stack)
+        ? r.stack.filter((s): s is string => typeof s === "string")
+        : undefined,
+      sourceUrl: r.sourceUrl,
+      verifiedAt: typeof r.verifiedAt === "string" ? r.verifiedAt : undefined,
+    });
+  }
+  return out;
 }
 
 export function getToolTags(tool: ToolWithMeta | RawRow): string[] {
@@ -93,22 +142,45 @@ function mapToolRow(
 ): ToolWithMeta {
   const cat = catById.get(t.categoryId as number);
   const sub = t.subcategoryId ? subById.get(t.subcategoryId as number) : undefined;
+  const slug = String(t.slug ?? "");
+  const categorySlug = (cat?.slug as string) ?? "uncategorized";
+  const subcategorySlug = sub ? (sub.slug as string) : null;
+  const tags = parseJsonArray(t.tags);
+  const useCases = parseJsonArray(t.useCases);
+  const dbRealUseCases = parseRealUseCases(t.realUseCases);
+  const realUseCases =
+    dbRealUseCases.length > 0 ? dbRealUseCases : (REAL_USE_CASES[slug] ?? []);
+  const dbTasks = parseJsonArray(t.tasks);
+  const tasks =
+    dbTasks.length > 0
+      ? dbTasks
+      : deriveTasksForTool({
+          categorySlug,
+          subcategorySlug,
+          description: String(t.description ?? ""),
+          tags,
+          useCases,
+          realUseCases,
+        });
+
   return {
     ...(t as unknown as Tool),
-    tags: parseJsonArray(t.tags),
+    tags,
     platforms: parseJsonArray(t.platforms),
     languages: parseJsonArray(t.languages),
     frameworks: parseJsonArray(t.frameworks),
-    useCases: parseJsonArray(t.useCases),
+    useCases,
+    realUseCases,
+    tasks,
     pros: parseJsonArray(t.pros),
     cons: parseJsonArray(t.cons),
     alternatives: parseJsonArray(t.alternatives),
     relatedTools: parseJsonArray(t.relatedTools),
     categoryName: (cat?.name as string) ?? "Uncategorized",
-    categorySlug: (cat?.slug as string) ?? "uncategorized",
+    categorySlug,
     categoryIcon: (cat?.icon as string) ?? "Box",
     subcategoryName: sub ? (sub.name as string) : null,
-    subcategorySlug: sub ? (sub.slug as string) : null,
+    subcategorySlug,
     clicks: Number(t.clicks ?? 0),
     weeklyClicks: Number(t.weeklyClicks ?? 0),
     weekStart: Number(t.weekStart ?? 0) || null,

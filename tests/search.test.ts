@@ -103,6 +103,40 @@ describe("searchTools pagination & facets", () => {
     expect(r.facets.pricing.map((p) => p.key)).toEqual(["free", "freemium", "paid"]);
     for (const p of r.facets.pricing) expect(p.count).toBeLessThanOrEqual(r.total);
   });
+
+  it("computes P4 quick facets (freeOrOss >= freeAndOss) and distinguishes free+oss vs free-or-oss", () => {
+    const all = searchTools({});
+    expect(all.facets.quick.freeOrOss).toBeGreaterThanOrEqual(all.facets.quick.freeAndOss);
+    expect(all.facets.quick.openSource).toBeGreaterThan(0);
+
+    const exact = searchTools({ filters: { pricing: "free", oss: true }, perPage: 100 });
+    expect(exact.total).toBe(all.facets.quick.freeAndOss);
+    expect(exact.items.every((t) => t.pricing === "free" && t.openSource)).toBe(true);
+
+    const union = searchTools({ filters: { free: true }, perPage: 100 });
+    expect(union.total).toBe(all.facets.quick.freeOrOss);
+    expect(union.total).toBeGreaterThan(exact.total);
+  });
+
+  it("filters by canonical task slug (P2) and populates task facets", () => {
+    const all = searchTools({});
+    expect(all.facets.tasks.length).toBeGreaterThanOrEqual(10);
+
+    const apiTesting = searchTools({ filters: { task: "api-testing" }, perPage: 100 });
+    expect(apiTesting.total).toBeGreaterThanOrEqual(5);
+    expect(apiTesting.items.every((t) => t.tasks.includes("api-testing"))).toBe(true);
+  });
+
+  it("exposes verified real-world use cases (P1) on flagship tools", () => {
+    const next = searchTools({ q: "next.js" }).items.find((t) => t.slug === "next-js");
+    expect(next).toBeDefined();
+    expect(next!.realUseCases.length).toBeGreaterThanOrEqual(1);
+    for (const uc of next!.realUseCases) {
+      expect(uc.sourceUrl.startsWith("https://")).toBe(true);
+      expect(uc.problem.length).toBeGreaterThan(10);
+      expect(uc.outcome.length).toBeGreaterThan(10);
+    }
+  });
 });
 
 describe("quickSearch", () => {
