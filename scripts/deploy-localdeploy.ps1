@@ -21,7 +21,17 @@ if ([string]::IsNullOrWhiteSpace($Token)) {
 
 $ApiUrl = $ApiUrl.TrimEnd('/')
 $headers = @{ Authorization = "Bearer $Token" }
-$kiriExe = Join-Path $env:LOCALAPPDATA "Kiri\bin\kiri.exe"
+$kiriCandidates = @()
+if ($env:LOCALAPPDATA) { $kiriCandidates += (Join-Path $env:LOCALAPPDATA "Kiri\bin\kiri.exe") }
+if ($env:USERPROFILE) { $kiriCandidates += (Join-Path $env:USERPROFILE "AppData\Local\Kiri\bin\kiri.exe") }
+$kiriCandidates += "C:\Users\EkaDev\AppData\Local\Kiri\bin\kiri.exe"
+$kiriCmd = Get-Command kiri.exe -ErrorAction SilentlyContinue
+if ($kiriCmd) { $kiriCandidates += $kiriCmd.Source }
+$kiriExe = $kiriCandidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+if (-not $kiriExe) {
+    $found = Get-ChildItem -Path "C:\Users\*\AppData\Local\Kiri\bin\kiri.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($found) { $kiriExe = $found.FullName }
+}
 $isLocalUrl = $ApiUrl -match '^https?://(127\.0\.0\.1|localhost)(:\d+)?$'
 $script:UseKiriExec = $false
 
@@ -69,10 +79,11 @@ function Invoke-LocalDeployApi {
         } catch {
             # If Windows localhost forwarding to WSL/Kiri dropped (no HTTP response),
             # transparently fall back to calling LocalDeploy inside localdeploy-api-1.
-            if ($isLocalUrl -and -not $_.Exception.Response -and (Test-Path $kiriExe)) {
-                Write-Host "[deploy] Direct $ApiUrl unreachable from Windows host; switching to Kiri container bridge..."
+            if ($isLocalUrl -and (-not $_.Exception.Response) -and $kiriExe) {
+                Write-Host "[deploy] Direct $ApiUrl unreachable from Windows host; switching to Kiri container bridge ($kiriExe)..."
                 $script:UseKiriExec = $true
             } else {
+                Write-Host "[deploy] Direct request failed (isLocal=$isLocalUrl, kiriExe='$kiriExe')"
                 throw
             }
         }
