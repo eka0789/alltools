@@ -24,6 +24,7 @@ function buildCsp(): string {
   const gaDisabled =
     process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim().toLowerCase() === "off" &&
     process.env.NEXT_PUBLIC_GTM_ID?.trim().toLowerCase() === "off";
+  const monetagOrigins = ["https://5gvci.com", "https://*.5gvci.com"];
 
   const scriptSources = [
     "'self'",
@@ -32,6 +33,7 @@ function buildCsp(): string {
     ...(!gaDisabled
       ? ["https://www.googletagmanager.com", "https://www.google-analytics.com"]
       : []),
+    ...monetagOrigins,
     ...(plausibleOrigin ? [plausibleOrigin] : []),
     ...(umamiOrigin ? [umamiOrigin] : []),
   ];
@@ -46,6 +48,7 @@ function buildCsp(): string {
           "https://www.googletagmanager.com",
         ]
       : []),
+    ...monetagOrigins,
     ...(plausibleOrigin ? [plausibleOrigin] : []),
     ...(umamiOrigin ? [umamiOrigin] : []),
     ...(sentryOrigin ? [sentryOrigin] : []),
@@ -64,6 +67,7 @@ function buildCsp(): string {
           "https://www.googletagmanager.com",
         ]
       : []),
+    ...monetagOrigins,
   ];
 
   const directives = [
