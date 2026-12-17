@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, FolderKanban, Layers, Sparkles } from "lucide-react";
+import { MonetagSupportLink } from "@/components/monetag-support-link";
 
 export function GeneratorNextStep() {
   return (
@@ -31,6 +32,7 @@ export function GeneratorNextStep() {
             Order Proyek
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
+          <MonetagSupportLink slot="generator" />
         </div>
       </div>
     </section>

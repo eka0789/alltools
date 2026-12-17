@@ -3,6 +3,7 @@ import Image from "next/image";
 import { getCatalog } from "@/lib/data";
 import { SITE_BRAND, SITE_CONTACT } from "@/lib/site";
 import { LocalizedText } from "@/components/localized-text";
+import { MonetagSupportLink } from "@/components/monetag-support-link";
 
 export function Footer() {
   const { categories, total } = getCatalog();
@@ -95,6 +96,7 @@ export function Footer() {
               <li><Link href="/portfolio" className="text-muted-foreground hover:text-foreground">Portfolio &amp; Case Studies</Link></li>
               <li><Link href="/affiliates" className="text-muted-foreground hover:text-foreground">Affiliate Program (20%)</Link></li>
               <li><Link href="/sponsors/apply" className="text-muted-foreground hover:text-foreground">Vendor Sponsorship</Link></li>
+              <li><MonetagSupportLink slot="footer" /></li>
               <li><Link href="/privacy" className="text-muted-foreground hover:text-foreground">Privacy Policy</Link></li>
               <li><Link href="/terms" className="text-muted-foreground hover:text-foreground">Terms of Service</Link></li>
               <li><a href="/feed.xml" className="text-muted-foreground hover:text-foreground">RSS Feed</a></li>
