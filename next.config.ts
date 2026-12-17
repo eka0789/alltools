@@ -24,7 +24,16 @@ function buildCsp(): string {
   const gaDisabled =
     process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim().toLowerCase() === "off" &&
     process.env.NEXT_PUBLIC_GTM_ID?.trim().toLowerCase() === "off";
-  const monetagOrigins = ["https://5gvci.com", "https://*.5gvci.com"];
+  const monetagOrigins = [
+    "https://5gvci.com",
+    "https://*.5gvci.com",
+    "https://3nbf4.com",
+    "https://*.3nbf4.com",
+    "https://nap5k.com",
+    "https://*.nap5k.com",
+    "https://n6wxm.com",
+    "https://*.n6wxm.com",
+  ];
 
   const scriptSources = [
     "'self'",
@@ -70,6 +79,11 @@ function buildCsp(): string {
     ...monetagOrigins,
   ];
 
+  const frameSources = [
+    ...(!gaDisabled ? ["https://www.googletagmanager.com"] : []),
+    ...monetagOrigins,
+  ];
+
   const directives = [
     "default-src 'self'",
     `script-src ${scriptSources.join(" ")}`,
@@ -77,7 +91,7 @@ function buildCsp(): string {
     `img-src ${imgSources.join(" ")}`,
     "font-src 'self' data:",
     `connect-src ${connectSources.join(" ")}`,
-    ...(!gaDisabled ? ["frame-src https://www.googletagmanager.com"] : []),
+    ...(frameSources.length > 0 ? [`frame-src ${frameSources.join(" ")}`] : []),
     "frame-ancestors 'self'",
     "object-src 'none'",
     "base-uri 'self'",

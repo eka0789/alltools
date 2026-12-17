@@ -13,6 +13,7 @@ import { Analytics } from "@/components/analytics";
 import { SiteVisitTracker } from "@/components/site-visit-tracker";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { ReferralTracker } from "@/components/referral-tracker";
+import { MonetagTag } from "@/components/monetag-tag";
 import { LanguageProvider } from "@/lib/i18n";
 import { SITE_BRAND, getSiteUrl } from "@/lib/site";
 
@@ -125,6 +126,7 @@ export default function RootLayout({
             <SiteVisitTracker />
             <SmoothScroll />
             <Analytics />
+            <MonetagTag />
           </HideOnAdmin>
           <ServiceWorkerRegistration />
         </LanguageProvider>
