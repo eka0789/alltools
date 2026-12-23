@@ -104,6 +104,7 @@ export default function RootLayout({
         {/* Native form controls, scrollbars and autofill follow in dark mode */}
         <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
         <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0c" />
+        <meta name="google-adsense-account" content="ca-pub-4910251245800972" />
       </head>
       <body className="min-h-screen flex flex-col">
         <a

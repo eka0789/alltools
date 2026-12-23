@@ -35,19 +35,65 @@ function buildCsp(): string {
     "https://*.n6wxm.com",
   ];
 
-  const scriptSources = [
+  const adsenseDisabled =
+    process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim().toLowerCase() === "off" ||
+    process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim().toLowerCase() === "false";
+  const adsenseScriptOrigins = adsenseDisabled
+    ? []
+    : [
+        "https://pagead2.googlesyndication.com",
+        "https://*.googlesyndication.com",
+        "https://googleads.g.doubleclick.net",
+        "https://*.googleadservices.com",
+        "https://*.adtrafficquality.google",
+        "https://www.google.com",
+      ];
+  const adsenseConnectOrigins = adsenseDisabled
+    ? []
+    : [
+        "https://pagead2.googlesyndication.com",
+        "https://*.googlesyndication.com",
+        "https://*.doubleclick.net",
+        "https://*.googleadservices.com",
+        "https://*.adtrafficquality.google",
+        "https://www.google.com",
+      ];
+  const adsenseImgOrigins = adsenseDisabled
+    ? []
+    : [
+        "https://pagead2.googlesyndication.com",
+        "https://*.googlesyndication.com",
+        "https://*.doubleclick.net",
+        "https://*.googleadservices.com",
+        "https://*.adtrafficquality.google",
+      ];
+  const adsenseFrameOrigins = adsenseDisabled
+    ? []
+    : [
+        "https://pagead2.googlesyndication.com",
+        "https://*.googlesyndication.com",
+        "https://googleads.g.doubleclick.net",
+        "https://*.doubleclick.net",
+        "https://*.adtrafficquality.google",
+        "https://www.google.com",
+      ];
+
+  const unique = (items: string[]) => Array.from(new Set(items));
+
+  const scriptSources = unique([
     "'self'",
     "'unsafe-inline'",
     ...(isDev ? ["'unsafe-eval'"] : []),
     ...(!gaDisabled
       ? ["https://www.googletagmanager.com", "https://www.google-analytics.com"]
       : []),
+    ...adsenseScriptOrigins,
     ...monetagOrigins,
     ...(plausibleOrigin ? [plausibleOrigin] : []),
     ...(umamiOrigin ? [umamiOrigin] : []),
-  ];
+  ]);
 
-  const connectSources = [
+  const connectSources = unique([
     "'self'",
     ...(!gaDisabled
       ? [
@@ -57,13 +103,14 @@ function buildCsp(): string {
           "https://www.googletagmanager.com",
         ]
       : []),
+    ...adsenseConnectOrigins,
     ...monetagOrigins,
     ...(plausibleOrigin ? [plausibleOrigin] : []),
     ...(umamiOrigin ? [umamiOrigin] : []),
     ...(sentryOrigin ? [sentryOrigin] : []),
-  ];
+  ]);
 
-  const imgSources = [
+  const imgSources = unique([
     "'self'",
     "data:",
     "blob:",
@@ -76,13 +123,15 @@ function buildCsp(): string {
           "https://www.googletagmanager.com",
         ]
       : []),
+    ...adsenseImgOrigins,
     ...monetagOrigins,
-  ];
+  ]);
 
-  const frameSources = [
+  const frameSources = unique([
     ...(!gaDisabled ? ["https://www.googletagmanager.com"] : []),
+    ...adsenseFrameOrigins,
     ...monetagOrigins,
-  ];
+  ]);
 
   const directives = [
     "default-src 'self'",
