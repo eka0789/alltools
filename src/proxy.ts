@@ -95,11 +95,18 @@ export async function proxy(request: NextRequest) {
     }
 
     const ip = getProxyClientIp(request);
-    const allowed =
+    // Guard against both single-IP scrapers and rotating-IP botnets hammering
+    // combinatorial filter URLs (React SSR must not run for >25 req / 10s).
+    const perIpAllowed =
       paramCount >= 4
-        ? proxyRateLimit(`deep-search:${ip}`, 6, 30_000)
-        : proxyRateLimit(`search-page:${ip}`, 20, 30_000);
-    if (!allowed) {
+        ? proxyRateLimit(`deep-search:${ip}`, 4, 30_000)
+        : proxyRateLimit(`search-page:${ip}`, 15, 30_000);
+    const globalAllowed =
+      paramCount >= 4
+        ? proxyRateLimit("global:deep-search", 10, 10_000)
+        : proxyRateLimit("global:search-surface", 30, 10_000);
+
+    if (!perIpAllowed || !globalAllowed) {
       return new NextResponse("Too many search filter requests. Please slow down.", {
         status: 429,
         headers: {

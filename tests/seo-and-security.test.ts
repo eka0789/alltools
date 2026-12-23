@@ -188,5 +188,26 @@ describe("Canonical host & HTTPS proxy redirects", () => {
     });
     const botToolsBaseRes = await proxy(botToolsBaseReq);
     expect(botToolsBaseRes.status).toBe(200);
+
+    // Rotating-IP multi-filter flood should hit the global circuit breaker cleanly.
+    let blockedStatus = 200;
+    for (let i = 0; i < 15; i++) {
+      const floodReq = new NextRequest(
+        `https://www.aktifkoding.biz.id/search?category=api&docs=1&free=1&oss=1&tag=test${i}`,
+        {
+          headers: {
+            host: "www.aktifkoding.biz.id",
+            "cf-connecting-ip": `203.0.113.${i + 1}`,
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0",
+          },
+        },
+      );
+      const r = await proxy(floodReq);
+      if (r.status === 429) {
+        blockedStatus = 429;
+        break;
+      }
+    }
+    expect(blockedStatus).toBe(429);
   });
 });
