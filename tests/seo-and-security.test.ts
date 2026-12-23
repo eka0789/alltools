@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
 import { NextRequest } from "next/server";
 import { absoluteUrl, getSiteUrl } from "@/lib/site";
 import {
@@ -209,5 +211,12 @@ describe("Canonical host & HTTPS proxy redirects", () => {
       }
     }
     expect(blockedStatus).toBe(429);
+  });
+
+  it("ships public/ads.txt with verified Google AdSense publisher entry", () => {
+    const adsTxt = fs.readFileSync(path.resolve("public", "ads.txt"), "utf8");
+    expect(adsTxt.trim()).toBe(
+      "google.com, pub-4910251245800972, DIRECT, f08c47fec0942fa0",
+    );
   });
 });

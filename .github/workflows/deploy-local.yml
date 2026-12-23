@@ -37,8 +37,13 @@ jobs:
         shell: cmd
         continue-on-error: true
         run: |
-          "%LOCALAPPDATA%\Kiri\bin\kiri.exe" unpause buildx_buildkit_default 2>nul || exit /b 0
-          "%LOCALAPPDATA%\Kiri\bin\kiri.exe" unpause buildx_buildkit_kiri-build0 2>nul || exit /b 0
+          if exist "%LOCALAPPDATA%\Kiri\bin\kiri.exe" (
+            "%LOCALAPPDATA%\Kiri\bin\kiri.exe" unpause buildx_buildkit_default 2>nul || exit /b 0
+            "%LOCALAPPDATA%\Kiri\bin\kiri.exe" unpause buildx_buildkit_kiri-build0 2>nul || exit /b 0
+          ) else if exist "%LOCALAPPDATA%\Kiri\bin\docker.exe" (
+            "%LOCALAPPDATA%\Kiri\bin\docker.exe" unpause buildx_buildkit_default 2>nul || exit /b 0
+            "%LOCALAPPDATA%\Kiri\bin\docker.exe" unpause buildx_buildkit_kiri-build0 2>nul || exit /b 0
+          )
 
       - name: Trigger LocalDeploy build & health-checked rollout
         shell: cmd

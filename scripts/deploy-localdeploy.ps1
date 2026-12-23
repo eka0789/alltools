@@ -22,14 +22,23 @@ if ([string]::IsNullOrWhiteSpace($Token)) {
 $ApiUrl = $ApiUrl.TrimEnd('/')
 $headers = @{ Authorization = "Bearer $Token" }
 $kiriCandidates = @()
-if ($env:LOCALAPPDATA) { $kiriCandidates += (Join-Path $env:LOCALAPPDATA "Kiri\bin\kiri.exe") }
-if ($env:USERPROFILE) { $kiriCandidates += (Join-Path $env:USERPROFILE "AppData\Local\Kiri\bin\kiri.exe") }
+if ($env:LOCALAPPDATA) {
+    $kiriCandidates += (Join-Path $env:LOCALAPPDATA "Kiri\bin\kiri.exe")
+    $kiriCandidates += (Join-Path $env:LOCALAPPDATA "Kiri\bin\docker.exe")
+}
+if ($env:USERPROFILE) {
+    $kiriCandidates += (Join-Path $env:USERPROFILE "AppData\Local\Kiri\bin\kiri.exe")
+    $kiriCandidates += (Join-Path $env:USERPROFILE "AppData\Local\Kiri\bin\docker.exe")
+}
 $kiriCandidates += "C:\Users\EkaDev\AppData\Local\Kiri\bin\kiri.exe"
+$kiriCandidates += "C:\Users\EkaDev\AppData\Local\Kiri\bin\docker.exe"
 $kiriCmd = Get-Command kiri.exe -ErrorAction SilentlyContinue
 if ($kiriCmd) { $kiriCandidates += $kiriCmd.Source }
+$dockerCmd = Get-Command docker.exe -ErrorAction SilentlyContinue
+if ($dockerCmd) { $kiriCandidates += $dockerCmd.Source }
 $kiriExe = $kiriCandidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 if (-not $kiriExe) {
-    $found = Get-ChildItem -Path "C:\Users\*\AppData\Local\Kiri\bin\kiri.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+    $found = Get-ChildItem -Path "C:\Users\*\AppData\Local\Kiri\bin\*.exe" -ErrorAction SilentlyContinue | Where-Object { $_.Name -in @("kiri.exe", "docker.exe") } | Select-Object -First 1
     if ($found) { $kiriExe = $found.FullName }
 }
 $isLocalUrl = $ApiUrl -match '^https?://(127\.0\.0\.1|localhost)(:\d+)?$'
