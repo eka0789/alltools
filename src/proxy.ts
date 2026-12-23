@@ -4,12 +4,43 @@ import { lookupRedirect } from "@/lib/redirects";
 import { getSiteUrl } from "@/lib/site";
 
 // Runs before rendering to enforce:
-// 1. Canonical host & HTTPS normalization (e.g. www <-> apex + http -> https)
+// 1. Bot/scraper flood protection on combinatorial `/search` and filtered `/tools?...` URLs.
+// 2. Canonical host & HTTPS normalization (e.g. www <-> apex + http -> https)
 //    without creating redirect loops behind Cloudflare/PM2.
-// 2. Permanent 301 redirects for renamed tool slugs (/tools/<old-slug>).
+// 3. Permanent 301 redirects for renamed tool slugs (/tools/<old-slug>).
 export const config = {
   matcher: ["/((?!api/|_next/static|_next/image|favicon.ico).*)"],
 };
+
+const SEARCH_CRAWL_BOT_RE =
+  /(bot|crawl|spider|slurp|bingpreview|ahrefs|semrush|mj12bot|dotbot|bytespider|petalbot|gptbot|claudebot|anthropic|ccbot|dataforseo|barkrowler|yandex|baidu|sogou|duckduckbot|applebot|amazonbot|perplexitybot|headless|scrapy|python-requests|aiohttp|httpx|urllib|go-http-client)/i;
+
+type ProxyBucket = { count: number; resetAt: number };
+const proxyBuckets = new Map<string, ProxyBucket>();
+
+function proxyRateLimit(key: string, limit: number, windowMs: number): boolean {
+  const now = Date.now();
+  const bucket = proxyBuckets.get(key);
+  if (!bucket || bucket.resetAt <= now) {
+    if (proxyBuckets.size > 10_000) {
+      for (const [k, v] of proxyBuckets) {
+        if (v.resetAt <= now) proxyBuckets.delete(k);
+      }
+    }
+    proxyBuckets.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  bucket.count += 1;
+  return bucket.count <= limit;
+}
+
+function getProxyClientIp(request: NextRequest): string {
+  const cf = request.headers.get("cf-connecting-ip");
+  if (cf) return cf.split(",")[0].trim();
+  const fwd = request.headers.get("x-forwarded-for");
+  if (fwd) return fwd.split(",")[0].trim();
+  return request.headers.get("x-real-ip") ?? "unknown";
+}
 
 function isLocalHostname(hostname: string): boolean {
   return (
@@ -42,7 +73,43 @@ function isExplicitHttpRequest(request: NextRequest): boolean {
 }
 
 export async function proxy(request: NextRequest) {
-  const { pathname, search } = request.nextUrl;
+  const { pathname, search, searchParams } = request.nextUrl;
+
+  // 0. Shield SSR from combinatorial crawler traps on /search and filtered /tools?...
+  const isSearchSurface =
+    pathname === "/search" || (pathname === "/tools" && search.length > 1);
+  if (isSearchSurface) {
+    const ua = request.headers.get("user-agent") ?? "";
+    const paramCount = Array.from(searchParams.keys()).length;
+    if (SEARCH_CRAWL_BOT_RE.test(ua) && (pathname === "/search" || paramCount >= 2)) {
+      return new NextResponse(
+        "Filtered search pages are disallowed for automated crawlers. See /robots.txt.",
+        {
+          status: 403,
+          headers: {
+            "Cache-Control": "public, max-age=3600",
+            "X-Robots-Tag": "noindex, nofollow",
+          },
+        },
+      );
+    }
+
+    const ip = getProxyClientIp(request);
+    const allowed =
+      paramCount >= 4
+        ? proxyRateLimit(`deep-search:${ip}`, 6, 30_000)
+        : proxyRateLimit(`search-page:${ip}`, 20, 30_000);
+    if (!allowed) {
+      return new NextResponse("Too many search filter requests. Please slow down.", {
+        status: 429,
+        headers: {
+          "Retry-After": "60",
+          "Cache-Control": "no-store",
+          "X-Robots-Tag": "noindex, nofollow",
+        },
+      });
+    }
+  }
 
   // 1. Canonical host + HTTPS redirect in production deployments.
   try {

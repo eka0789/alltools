@@ -94,6 +94,8 @@ export default async function ToolsPage({ searchParams }: Props) {
                   <Link
                     key={i}
                     href={buildHref(params, chip.patch, "/tools")}
+                    rel="nofollow"
+                    prefetch={false}
                     className="chip !bg-accent-soft !text-accent"
                   >
                     {chip.label} ✕

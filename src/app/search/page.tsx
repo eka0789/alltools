@@ -115,6 +115,8 @@ export default async function SearchPage({ searchParams }: Props) {
                   <Link
                     key={i}
                     href={buildHref(params, chip.patch, "/search")}
+                    rel="nofollow"
+                    prefetch={false}
                     className="chip !bg-accent-soft !text-accent"
                   >
                     {chip.label} ✕

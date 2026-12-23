@@ -30,10 +30,13 @@ export function Pagination({
     }
   }
 
+  const hasFilters = basePath === "/search" || Object.keys(params).some((k) => k !== "page" && params[k as keyof BrowserSearchParams]);
+  const linkProps = hasFilters ? { rel: "nofollow", prefetch: false as const } : {};
+
   return (
     <nav className="mt-8 flex items-center justify-center gap-1" aria-label="Pagination">
       {page > 1 && (
-        <Link href={buildHref(params, { page: String(page - 1) }, basePath)} className="btn-secondary !px-3 !py-1.5 text-xs">
+        <Link href={buildHref(params, { page: String(page - 1) }, basePath)} {...linkProps} className="btn-secondary !px-3 !py-1.5 text-xs">
           Previous
         </Link>
       )}
@@ -44,6 +47,7 @@ export function Pagination({
           <Link
             key={p}
             href={buildHref(params, { page: String(p) }, basePath)}
+            {...linkProps}
             aria-current={p === page ? "page" : undefined}
             className={`inline-flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-xs transition-colors ${
               p === page
@@ -56,7 +60,7 @@ export function Pagination({
         ),
       )}
       {page < totalPages && (
-        <Link href={buildHref(params, { page: String(page + 1) }, basePath)} className="btn-secondary !px-3 !py-1.5 text-xs">
+        <Link href={buildHref(params, { page: String(page + 1) }, basePath)} {...linkProps} className="btn-secondary !px-3 !py-1.5 text-xs">
           Next
         </Link>
       )}

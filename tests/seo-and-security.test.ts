@@ -164,4 +164,29 @@ describe("Canonical host & HTTPS proxy redirects", () => {
     const localRes = await proxy(localReq);
     expect(localRes.status).toBe(200);
   });
+
+  it("blocks automated crawlers on combinatorial /search and multi-filter /tools URLs while allowing normal /tools", async () => {
+    process.env.NEXT_PUBLIC_SITE_URL = "https://www.aktifkoding.biz.id";
+    const botSearchReq = new NextRequest(
+      "https://www.aktifkoding.biz.id/search?category=api&docs=1&free=1&platform=web",
+      {
+        headers: {
+          host: "www.aktifkoding.biz.id",
+          "user-agent": "Mozilla/5.0 (compatible; Bytespider/1.0)",
+        },
+      },
+    );
+    const botSearchRes = await proxy(botSearchReq);
+    expect(botSearchRes.status).toBe(403);
+    expect(botSearchRes.headers.get("x-robots-tag")).toContain("noindex");
+
+    const botToolsBaseReq = new NextRequest("https://www.aktifkoding.biz.id/tools", {
+      headers: {
+        host: "www.aktifkoding.biz.id",
+        "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+      },
+    });
+    const botToolsBaseRes = await proxy(botToolsBaseReq);
+    expect(botToolsBaseRes.status).toBe(200);
+  });
 });
